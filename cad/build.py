@@ -71,7 +71,7 @@ ORDER_NOTE = """Joro + Magic Trackpad 主板 - 打印订单说明 / Order notes
 不需要螺纹嵌件、铜螺母、攻牙（设计里没有螺丝）/ No threaded inserts, no tapping (the design uses no screws).
 不要打磨或额外后处理：零件上有 1 mm 的弹片和卡扣 / No sanding or extra post-processing: the parts have 1 mm spring fingers and snap clips.
 外观面 Cosmetic face: 上壳顶面（有两个大开口的平面）/ the flat top face of top_case (the one with the two large openings).
-包装 Packing: 两件平放，用泡棉或纸板夹住，防止运输中压弯、划伤顶面。寄往澳大利亚。
+{wedge}包装 Packing: 两件平放，用泡棉或纸板夹住，防止运输中压弯、划伤顶面。寄往澳大利亚。
               Pack both parts flat between foam or cardboard so they cannot bend; the top face must not be scratched. Shipping to Australia.
 尺寸 Size: 上壳 top lid {top}; 底盘 bottom tray {cov}
 体积 Volume: 上壳 {vt:.1f} cm3, 底盘 {vc:.1f} cm3
@@ -103,7 +103,10 @@ def build_service():
     export_step(asm, os.path.join(out, "assembly_reference.step"))
     sz = lambda s: " x ".join(f"{v:.1f}" for v in (s.bounding_box().size.X, s.bounding_box().size.Y, s.bounding_box().size.Z))
     with open(os.path.join(out, "订单说明.txt"), "w", encoding="utf-8") as f:
-        f.write(ORDER_NOTE.format(top=sz(top), cov=sz(cov), vt=top.volume / 1000, vc=cov.volume / 1000,
+        wedge = ("顶面是斜面：前低后高的楔形（前缘高 {:.1f}，后缘高 {:.1f}，含底盘），是设计如此，不是变形。\n"
+                 "    The top face is sloped on purpose (wedge: {:.1f} mm at the front, {:.1f} mm at the back, tray included); "
+                 "it is not warping.\n").format(P.H_FRONT, P.H_BACK, P.H_FRONT, P.H_BACK) if P.WEDGE else ""
+        f.write(ORDER_NOTE.format(top=sz(top), cov=sz(cov), vt=top.volume / 1000, vc=cov.volume / 1000, wedge=wedge,
                                   meas="实测值 measured (confirmed)" if P.MEASURED else "估计值 ESTIMATES - preview only, DO NOT ORDER"))
     print(f"wrote {out} in {time.time() - t0:.0f}s")
 

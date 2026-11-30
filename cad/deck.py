@@ -47,6 +47,31 @@ def cut(base, parts):
     return base.cut(*parts).clean() if parts else base
 
 
+def under(c=0.0, zmin=-50.0):
+    """Everything at or below the plane parallel to the deck top, offset c (vertical; c < 0 is below the top)."""
+    y0, y1 = -60.0, P.D + 60.0
+    prof = Polygon((y0, zmin), (y1, zmin), (y1, P.top_z(y1) + c), (y0, P.top_z(y0) + c), align=None)
+    return Pos(-60, 0, 0) * extrude(Plane.YZ * prof, P.W + 120)
+
+
+def above(c=0.0, zmax=80.0):
+    """Everything at or above the plane parallel to the deck top, offset c."""
+    y0, y1 = -60.0, P.D + 60.0
+    prof = Polygon((y0, P.top_z(y0) + c), (y1, P.top_z(y1) + c), (y1, zmax), (y0, zmax), align=None)
+    return Pos(-60, 0, 0) * extrude(Plane.YZ * prof, P.W + 120)
+
+
+def capped(sk, z0, c):
+    """Prism of sketch sk from z0 up to the plane offset c from the deck top."""
+    return prism(sk, z0, P.H + c + 1.0) & under(c)
+
+
+def top_face(body):
+    """The deck's top face: the largest planar face facing up."""
+    ups = [f for f in body.faces() if f.geom_type.name == "PLANE" and f.normal_at().Z > 0.99]
+    return max(ups, key=lambda f: f.area)
+
+
 def lattice_lines(region_bbox, period, width, x_anchor):
     """Three families of parallel strips (60 deg apart) covering region_bbox = (x0, y0, x1, y1)."""
     x0, y0, x1, y1 = region_bbox
@@ -84,8 +109,8 @@ def _wedge(w, d, h_front, h_back, r, tilt):
 
 @lru_cache(None)
 def keyboard():
-    k = _wedge(P.KB_W, P.KB_D, P.KB_FRONT_H, P.KB_BACK_H, P.KB_R, P.ka)
-    return Pos(P.kb_x0 + P.KB_CLR, P.kb_fy, P.z_kb_top - P.KB_FRONT_H * math.cos(P.ka)) * k
+    k = _wedge(P.KB_W, P.KB_D, P.KB_FRONT_H, P.KB_BACK_H, P.KB_R, P.pk)
+    return Pos(P.kb_x0 + P.KB_CLR, P.kb_fy, P.kb_z_fb) * k
 
 
 @lru_cache(None)
@@ -93,13 +118,13 @@ def keycaps():
     """Key field as one block, KEYCAP_H tall, sitting on the top plate."""
     sk = rrect(P.kf_x0 + P.KEY_CLR, P.kf_y0 + P.KEY_CLR, P.kf_x1 - P.KEY_CLR, P.kf_y1 - P.KEY_CLR,
                max(P.KF_R - P.KEY_CLR, 0.3))
-    return prism(sk, P.z_kb_top, P.z_kb_top + P.KEYCAP_H)
+    return prism(sk, P.z_kb_top(0) - 1, P.H + P.KEYCAP_H) & above(-P.KB_SKIN) & under(-P.KB_SKIN + P.KEYCAP_H)
 
 
 @lru_cache(None)
 def trackpad():
-    t = _wedge(P.TP_W, P.TP_D, P.TP_FRONT_H, P.TP_BACK_H, P.TP_R, P.ta)
-    return Pos(P.tp_gx0, P.tp_gy0 - P.tp_lean_f, P.z_tp_top - P.TP_FRONT_H * math.cos(P.ta)) * t
+    t = _wedge(P.TP_W, P.TP_D, P.TP_FRONT_H, P.TP_BACK_H, P.TP_R, P.pt)
+    return Pos(P.tp_gx0, P.tp_fy, P.tp_z_fb) * t
 
 
 # ------------------------------------------------------------------ outlines shared by both parts
@@ -149,11 +174,11 @@ CRUSH_R = 0.8
 def crush_ribs():
     if P.CRUSH <= 0:
         return []
-    z_hi = P.z_in_top - 0.3
-    z_lo = P.z_tp_top - 0.9 * P.TP_FRONT_H * math.cos(P.ta)
+    z_hi = P.z_in_top(P.tp_gy0) - 0.3
+    z_lo = P.z_tp_top(P.tp_gy0) - 0.9 * P.TP_FRONT_H * math.cos(P.pt)
     lead = 1.0
     z_mid = (z_lo + z_hi) / 2
-    lean = (P.z_tp_top - z_mid) * math.tan(P.ta)          # tilted faces are shifted forward by this much
+    lean = (P.z_tp_top(P.tp_gy0) - z_mid) * math.tan(P.pt)   # tilted faces are shifted forward by this much
     cx = (P.tp_gx0 + P.tp_gx1) / 2
     pts = []  # (x, y) of rib axis
     for y in (P.tp_gy0 + 25, P.tp_gy1 - 25):
@@ -211,8 +236,9 @@ def socket_cradles():
         cuts.append(_slot(s))
         cuts.append(box(P.SOCK_WALL, P.WALL + 0.5, y0 - c, y1 + c, z0 - c, z1 + c))
         t = 1.6
-        adds.append(box(P.WALL - 0.2, x_stop, y0 - c - t, y0 - c, P.COVER_T, P.z_in_top + 0.05))   # cheek
-        adds.append(box(P.WALL - 0.2, x_stop, y1 + c, y1 + c + t, P.COVER_T, P.z_in_top + 0.05))   # cheek
+        zc = P.z_in_top(y1 + c + t) + 0.05
+        adds.append(box(P.WALL - 0.2, x_stop, y0 - c - t, y0 - c, P.COVER_T, zc) & under(-P.SKIN + 0.05))   # cheek
+        adds.append(box(P.WALL - 0.2, x_stop, y1 + c, y1 + c + t, P.COVER_T, zc) & under(-P.SKIN + 0.05))   # cheek
         adds.append(box(P.WALL - 0.2, x_stop, y0 - c - t, y1 + c + t, z1 + c, z1 + c + 1.2))         # ceiling
     return adds, cuts
 
@@ -237,26 +263,25 @@ def _slot(s):
 @lru_cache(None)
 def top_case():
     z0 = P.COVER_T if P.LID else 0.0              # the lid sits on the tray; the fdm case wraps the inset cover
-    body = prism(outline(), z0, P.H)
-    body = chamfer(body.edges().group_by(Axis.Z)[-1], P.E_TOP)
+    body = capped(outline(), z0, 0.0)                     # flat, or a wedge: the top is the plane P.top_z(y)
+    body = chamfer(top_face(body).outer_wire().edges(), P.E_TOP)
     body = chamfer(body.edges().group_by(Axis.Z)[0], P.PART_CH if P.LID else P.E_BOT)
-    body = cut(body, [prism(inner_outline(), -1, P.z_in_top)])
+    body = cut(body, [capped(inner_outline(), -1, -P.SKIN)])
     # through openings in the panel, chamfered on top
     body = cut(body, [prism(tp_off(P.TP_CLR), -1, P.H + 1),
                       prism(rrect(P.kf_x0, P.kf_y0, P.kf_x1, P.kf_y1, P.KF_R), -1, P.H + 1)])
-    top = body.faces().sort_by(Axis.Z)[-1]
-    body = chamfer([e for w in top.inner_wires() for e in w.edges()], P.PC)
+    body = chamfer([e for w in top_face(body).inner_wires() for e in w.edges()], P.PC)
     # internal walls
-    walls = prism(structure_sketch(), P.COVER_T, P.z_in_top + 0.05)
+    walls = capped(structure_sketch(), P.COVER_T, -P.SKIN + 0.05)
     adds, cuts = socket_cradles()
     for b in P.bulkheads:                                       # centre-seam bulkheads (straight seams)
         x0, x1 = P.W / 2 - P.BULKHEAD_T / 2, P.W / 2 + P.BULKHEAD_T / 2
-        adds.append(box(x0, x1, b["y0"], b["y1"], P.COVER_T, P.z_in_top + 0.05))
+        adds.append(box(x0, x1, b["y0"], b["y1"], P.COVER_T, P.H) & under(-P.SKIN + 0.05))
         cuts.append(box(x0 - 1, x1 + 1, b["notch"][0], b["notch"][1], P.COVER_T - 1, P.COVER_T + P.NOTCH_H))
     body = fuse(body, [walls] + adds)
     # keep the device spaces clear
-    body = cut(body, [prism(bay(), -1, P.z_kb_top), prism(ring(), -1, P.z_in_top),
-                      prism(tp_off(P.TP_CLR), P.z_in_top - 0.2, P.H + 1)])   # walls overlap the panel by 0.05
+    body = cut(body, [capped(bay(), -1, -P.KB_SKIN), capped(ring(), -1, -P.SKIN),
+                      prism(tp_off(P.TP_CLR), -1, P.H + 1)])   # walls overlap the panel by 0.05
     body = fuse(body, crush_ribs() + (tp_rail_solids() + holders() if P.LID else []))
     if P.LID:
         cuts += lid_cuts()
@@ -341,33 +366,43 @@ def holder_specs():
     The Joro's front edge rests on the seam rib (a short span, so a one-sided datum is fine there)."""
     s = []
     pre = P.SPRING_PRELOAD
-    tana_k, tana_t = math.tan(P.ka), math.tan(P.ta)
+    tana_k, tana_t = math.tan(P.pk), math.tan(P.pt)
     L_ = P.SPRING_L
-    # --- Joro (pressed in from below with the lid upside down: lead-in at the low end)
-    z0k, z1k = 12.5, P.z_kb_top - 0.8
+    # --- Joro (pressed in from below with the lid upside down: lead-in at the low end).
+    # Side springs: the top 0.8 below the panel at the spring's front end (the panel rises toward the back)
     for yc in (P.kb_fy + 20.0, P.kb_fy + 80.0):
+        z1k = P.z_kb_top(yc - L_ / 2) - 0.8
+        z0k = z1k - 5.15
         s.append(("spring", "kb", (P.WALL, yc - L_ / 2), (0, 1), (1, 0), P.KB_CLR + pre, z0k, z1k, True))
         s.append(("spring", "kb", (P.W - P.WALL, yc - L_ / 2), (0, 1), (-1, 0), P.KB_CLR + pre, z0k, z1k, True))
     kb_tb = P.kb_fy + P.kb_plan_d
-    zb0, zb1 = 10.0, P.z_kb_top - 1.0
-    gap_b = (P.D - P.WALL) - (kb_tb - (P.z_kb_top - zb1) * tana_k)
+    z_tb = P.z_kb_top(kb_tb)                               # Joro top-back edge
+    zb1 = z_tb - 1.0
+    zb0 = zb1 - 7.45
+    gap_b = (P.D - P.WALL) - (kb_tb - (z_tb - zb1) * tana_k)   # back face leans back: closest to the wall at the top
     for xc in (80.0, P.W / 2, P.W - 80.0):
         s.append(("spring", "kb", (xc - L_ / 2, P.D - P.WALL), (1, 0), (0, -1), gap_b + pre, zb0, zb1, True))
-    # --- trackpad (dropped in from the top: lead-in at the high end); springs as tall as the side allows
+    # --- trackpad (dropped in from the top: lead-in at the high end); springs as tall as the side allows,
+    # their tops 0.2 under the panel at the lowest point of their footprint
     L, R, F, B = P.TP_RING
-    z1t = P.z_in_top - 0.2
     cx = (P.tp_gx0 + P.tp_gx1) / 2
     for yc in (P.tp_gy0 + 30.0, P.tp_gy1 - 30.0):
         z0 = P.tp_bottom(yc - L_ / 2) + 0.5                 # bottom of the side face is highest at the front end
+        z1t = P.z_in_top(yc - L_ / 2) - 0.2
         s.append(("spring", "tp", (P.tp_gx0 - L, yc - L_ / 2), (0, 1), (1, 0), L + pre, z0, z1t, False))
         s.append(("spring", "tp", (P.tp_gx1 + R, yc - L_ / 2), (0, 1), (-1, 0), R + pre, z0, z1t, False))
-    z0f = P.tp_bottom(P.tp_gy0 - P.tp_lean_f) + 0.5
-    lean_lo = (P.z_tp_top - z0f) * tana_t                  # front face sticks out most at its bottom
+    yf = P.tp_gy0 - F
+    z1f = P.z_in_top(yf) - 0.2
+    z0f = P.tp_bottom(P.tp_fy) + 0.5
+    lean_lo = (P.z_tp_top(P.tp_gy0) - z0f) * tana_t        # front face sticks out most at its bottom
+    rf = F - lean_lo + pre
+    yb = P.tp_gy1 + B
     z0b = P.tp_bottom(P.tp_gy1) + 0.5
-    lean_hi = (P.z_tp_top - z1t) * tana_t                  # back face sticks out most at its top
+    z1b = P.z_in_top(yb - (B + 3.0)) - 0.2                 # the tip reaches ~B + 1 forward; panel is lower there
+    lean_hi = (P.z_tp_top(P.tp_gy1) - z1b) * tana_t        # back face sticks out most at its top
     for xc in (cx - 45.0, cx + 45.0):
-        s.append(("spring", "tp", (xc - L_ / 2, P.tp_gy0 - F), (1, 0), (0, 1), F - lean_lo + pre, z0f, z1t, False))
-        s.append(("spring", "tp", (xc - L_ / 2, P.tp_gy1 + B), (1, 0), (0, -1), B + lean_hi + pre, z0b, z1t, False))
+        s.append(("spring", "tp", (xc - L_ / 2, yf), (1, 0), (0, 1), rf, z0f, z1f, False))
+        s.append(("spring", "tp", (xc - L_ / 2, yb), (1, 0), (0, -1), B + lean_hi + pre, z0b, z1b, False))
     return s
 
 
@@ -389,7 +424,7 @@ def springs_only():
 
 # ------------------------------------------------------------------ snap clips (service): no magnets
 def _snap_zt():
-    return P.COVER_T + P.SNAP_L
+    return P.COVER_T + P.snap_l
 
 
 def snap_teeth():
@@ -600,15 +635,17 @@ def tray():
 def fit_keyboard():
     """Panel strip around the key field + a 4 mm rim on the bay outline. Lay it on the Joro (sitting on the
     desk): the keys must stand up through the opening with an even gap and still clear the panel when pressed;
-    the rim must slide over the Joro outline. Returned as (left half, right half)."""
+    the rim must slide over the Joro outline. Returned as (left half, right half). fdm profile (flat deck)."""
+    assert not P.WEDGE, "fit-test pieces are for the flat fdm deck"
+    zk = P.z_kb_top(0.0)
     bay_o = rrect(P.kb_x0 - 3, P.kb_y0 - 3, P.W - P.WALL + 3, P.kb_end + 3, P.KB_R + P.KB_CLR + 3)
-    plate = prism(bay_o, P.z_kb_top, P.H)
+    plate = prism(bay_o, zk, P.H)
     plate = chamfer(plate.edges().group_by(Axis.Z)[-1], P.E_TOP)
-    plate = cut(plate, [prism(rrect(P.kf_x0, P.kf_y0, P.kf_x1, P.kf_y1, P.KF_R), P.z_kb_top - 1, P.H + 1)])
+    plate = cut(plate, [prism(rrect(P.kf_x0, P.kf_y0, P.kf_x1, P.kf_y1, P.KF_R), zk - 1, P.H + 1)])
     top = plate.faces().sort_by(Axis.Z)[-1]
     plate = chamfer([e for w in top.inner_wires() for e in w.edges()], P.PC)
     rim = prism(rrect(P.kb_x0 - 1.6, P.kb_y0 - 1.6, P.W - P.WALL + 1.6, P.kb_end + 1.6, P.KB_R + P.KB_CLR + 1.6) - bay(),
-                P.z_kb_top - 4.0, P.z_kb_top + 0.05)
+                zk - 4.0, zk + 0.05)
     g = plate.fuse(rim).clean()
     left = g & box(-10, P.W / 2, -10, P.D + 10, -10, 40)
     right = g & box(P.W / 2, P.W + 10, -10, P.D + 10, -10, 40)
@@ -618,14 +655,16 @@ def fit_keyboard():
 def fit_trackpad():
     """Trackpad opening + pocket wall with the crush ribs, 5 mm deep. Push the trackpad in from below:
     it should grip, sit centred with an even gap, and the glass should be 0.3 below the plate top when the
-    plate is flat on the desk upside down with a 0.3 mm shim under the glass."""
+    plate is flat on the desk upside down with a 0.3 mm shim under the glass. fdm profile (flat deck)."""
+    assert not P.WEDGE, "fit-test pieces are for the flat fdm deck"
+    zi = P.z_in_top(0.0)
     o = max(P.TP_RING) + P.RING_T + 4.0
-    plate = prism(tp_off(o), P.z_in_top, P.H)
+    plate = prism(tp_off(o), zi, P.H)
     plate = chamfer(plate.edges().group_by(Axis.Z)[-1], P.E_TOP)
-    plate = cut(plate, [prism(tp_off(P.TP_CLR), P.z_in_top - 1, P.H + 1)])
+    plate = cut(plate, [prism(tp_off(P.TP_CLR), zi - 1, P.H + 1)])
     top = plate.faces().sort_by(Axis.Z)[-1]
     plate = chamfer([e for w in top.inner_wires() for e in w.edges()], P.PC)
-    wall = prism(ring(P.RING_T) - ring(), P.z_in_top - 5.0, P.z_in_top + 0.05)
+    wall = prism(ring(P.RING_T) - ring(), zi - 5.0, zi + 0.05)
     return fuse(plate.fuse(wall), crush_ribs())
 
 

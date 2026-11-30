@@ -2,7 +2,7 @@
 
 usage: python check.py
 """
-import sys
+import math, sys
 from build123d import Align, Cylinder, Pos
 import params as P
 import deck as Dk
@@ -25,6 +25,12 @@ def note(msg):
 def overlap(a, b):
     r = a & b
     return sum(s.volume for s in r.solids()) if r is not None else 0.0
+
+
+def _top_at(shp, x, y):
+    """Highest z of shp in a 0.4 x 0.4 column at (x, y)."""
+    r = shp & Dk.box(x - 0.2, x + 0.2, y - 0.2, y + 0.2, -5, P.H + 5)
+    return r.bounding_box().max.Z - 0.2 * P.tan_th        # column max sits at y + 0.2 on a slope
 
 
 def main():
@@ -61,18 +67,30 @@ def main():
         line(vt < 1.0 and vc < 1.0, f"{s['name']} socket body vs top / cover: {vt:.2f} / {vc:.2f}")
 
     print("== clearances (mm)")
-    d = kb.distance_to(cov); line(abs(d - P.KB_PAD) < 0.05, f"Joro bottom -> rails: {d:.3f} (foam {P.KB_PAD})")
+    d = kb.distance_to(cov); line(abs(d - P.KB_PAD) < 0.05, f"Joro bottom -> rails: {d:.3f} (gap {P.KB_PAD})")
     d = min(tp.distance_to(r) for r in Dk.tp_rail_solids())
     line(abs(d - P.TP_PAD) < 0.05, f"trackpad bottom -> rails: {d:.3f} (pad {P.TP_PAD})")
-    tbb = tp.bounding_box()
-    line(abs((P.H - tbb.max.Z) - P.TP_DROP) < 0.01, f"glass below the deck top: {P.H - tbb.max.Z:.3f}")
-    kbb = kb.bounding_box()
-    line(abs(kbb.max.Z - P.z_kb_top) < 0.01, f"Joro top plate against the panel underside (z {kbb.max.Z:.3f})")
+    # measured on the solids: deck top (thin columns through the palm rest next to the trackpad), glass, Joro plate
+    col = lambda shp, x, y: _top_at(shp, x, y)
+    xp = P.tp_gx0 - 6.0                                       # palm rest just left of the trackpad pocket
+    xg = P.tp_gx0 + 20.0
+    for name, y in (("front", P.tp_gy0 + 1.0), ("back", P.tp_gy1 - 1.0)):
+        drop = col(top, xp, y) - col(tp, xg, y)
+        line(abs(drop - P.TP_DROP) < 0.02, f"glass below the deck top at its {name} edge: {drop:.3f} (target {P.TP_DROP})")
+    xk = P.kb_x0 + P.KB_CLR + 3.0                             # Joro frame, outside the key field
+    for name, y in (("front", P.kb_ty0 + 1.0), ("back", P.kb_ty1 - 1.0)):
+        g = P.z_kb_top(y) - col(kb, xk, y)
+        line(abs(g) < 0.02, f"Joro top plate against the panel underside at its {name} edge: gap {g:.3f}")
     d = caps.distance_to(top); line(d > P.KEY_CLR - 0.05, f"key caps -> opening edge: {d:.3f}")
     proud = P.KEYCAP_H - P.KB_SKIN
     line(proud - P.KEY_TRAVEL >= 0.3, f"key cap still {proud - P.KEY_TRAVEL:.2f} proud of the deck when pressed "
          f"(cap {P.KEYCAP_H}, panel {P.KB_SKIN}, travel {P.KEY_TRAVEL}); needs >= 0.3")
-    line(P.H <= 20.0, f"deck height {P.H:.2f}")
+    hf = col(top, 20.0, 1.5) - 1.5 * P.tan_th                 # 1.5 mm in from the edge chamfer, back to y = 0
+    hb = col(top, 20.0, P.D - 1.5) + 1.5 * P.tan_th
+    line(hb <= 20.0, f"deck height at the back edge: {hb:.2f} (<= 20)")
+    if P.WEDGE:
+        line(abs(hf - P.DECK_FRONT_H) < 0.02 and hf >= 10.0,
+             f"wedge: front edge {hf:.2f} (wrist rest, >= 10), back {hb:.2f}, slope {math.degrees(P.theta):.2f} deg")
 
     if P.LID:
         print("== lid on tray: printed snap clips + back hooks (no screws, magnets, foam or glue)")
@@ -80,8 +98,14 @@ def main():
         line(len(P.SNAP_X) >= 2 and len(P.HOOK_X) >= 2,
              f"{len(P.SNAP_X)} front snap clips, {len(P.HOOK_X)} back hooks, {len(P.PIN_POS)} alignment pins")
         defl = (P.SNAP_TOOTH - P.SNAP_GAP) + 0.3                    # snap arm deflection while closing (+tolerance)
-        eps = 1.5 * P.SNAP_T * defl / P.SNAP_L ** 2
-        line(eps <= 0.03, f"snap arm strain while closing: {eps * 100:.1f}% (PA12 limit for repeated use ~3%)")
+        eps = 1.5 * P.SNAP_T * defl / P.snap_l ** 2
+        line(eps <= 0.03, f"snap arm strain while closing: {eps * 100:.1f}% (arm {P.SNAP_T} x {P.SNAP_W} x {P.snap_l:.1f}; "
+                          f"PA12 limit for repeated use ~3%)")
+        for sx in P.SNAP_X:                                     # the arm's free space must not reach the top skin
+            sk = top & Dk.box(sx - 0.2, sx + 0.2, P.WALL + 1.0, P.WALL + 1.4, 0, P.H + 2)
+            zs = sorted((q.bounding_box().min.Z, q.bounding_box().max.Z) for q in sk.solids())
+            t = zs[-1][1] - zs[-1][0]
+            line(t >= P.SKIN, f"panel above the snap clip at x {sx:.0f}: {t:.2f} thick (>= {P.SKIN})")
         from build123d import Axis, Pos as _Pos
         hinge = Axis((0, P.D, P.COVER_T), (1, 0, 0))            # the lid pivots on its back bottom edge
         tray_rigid = cov - [t for t in Dk.snap_teeth()]           # the teeth are meant to flex out of the way

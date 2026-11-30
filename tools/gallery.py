@@ -3,7 +3,7 @@
 writes docs/gallery/*.png and site/models.json (for the interactive 3D page in site/)
 usage: python tools/gallery.py [names...]
 """
-import base64, json, os, subprocess, sys
+import base64, json, math, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "cad"))
 sys.path.insert(0, HERE)
@@ -157,7 +157,7 @@ def jobs():
     J["v_lid_front"] = lambda: ortho("v_lid_front", [(top, GREY, 1, True), (tray, GREY2, 1, True)], (cx, -600, P.H / 2),
                                      (cx, 0, P.H / 2), (0, 0, 1), P.W + 20, 40)
     J["v_lid_side"] = lambda: ortho("v_lid_side", [(top, GREY, 1, True), (tray, GREY2, 1, True)], (P.W + 600, cy, P.H / 2),
-                                    (P.W, cy, P.H / 2), (0, 0, 1), P.D + 20, 40)
+                                    (P.W, cy, P.H / 2), (0, 0, 1), P.D + 20, 40)   # +y (back) on the right
     J["v_tray_top"] = lambda: ortho("v_tray_top", [(tray, GREY2, 1, True)], (cx, cy, 600), (cx, cy, 0), (0, 1, 0), P.W + 20, P.D + 20)
     return J
 
@@ -202,6 +202,10 @@ def drawings():
     Y = lambda y: oy + th / 2 - (y - P.D / 2) * S         # model y -> sheet px (top view)
     fy0 = oy + th + 90                                     # front view
     FZ = lambda z: fy0 + 40 * S / 2 - (z - P.H / 2) * S
+    side_w, side_h = (P.D + 20) * S, 40 * S                # right side view (camera on +x looking at -x: +y is right)
+    sx0, sy0 = ox + (tw - side_w) / 2, fy0 + 40 * S + 90
+    SY = lambda y: sx0 + side_w / 2 + (y - P.D / 2) * S
+    SZ = lambda z: sy0 + side_h / 2 - (z - P.H / 2) * S
     kf = (P.kf_x0, P.kf_y0, P.kf_x1, P.kf_y1)
     to = (P.tp_gx0 - P.TP_CLR, P.tp_gy0 - P.TP_CLR, P.tp_gx1 + P.TP_CLR, P.tp_gy1 + P.TP_CLR)
 
@@ -214,14 +218,24 @@ def drawings():
         s.dim(X(kf[0]), Y(kf[3]) + 40, X(kf[2]), Y(kf[3]) + 40, f"键区开口 {f(kf[2] - kf[0])}", side=1)
         s.dim(X(kf[0]) + 30, Y(kf[3]), X(kf[0]) + 30, Y(kf[1]), f"{f(kf[3] - kf[1])}", side=1, off=24)
         s.dim(X(kf[2]) - 30, Y(kf[1]), X(kf[2]) - 30, Y(to[3]), f"{f(kf[1] - to[3])}", side=1, off=20)
-        s.dim(X(P.W) + 60, FZ(0), X(P.W) + 60, FZ(P.H), "", side=-1)
-        s.text(X(P.W) + 80, FZ(P.H / 2) + 6, f"总高 {f(P.H)}", 17, "#c0392b", weight="bold")
+        s.dim(X(P.W) + 60, FZ(0), X(P.W) + 60, FZ(P.H_BACK), "", side=-1)
+        s.text(X(P.W) + 80, FZ(P.H_BACK / 2) + 6, f"后端高 {f(P.H_BACK)}", 17, "#c0392b", weight="bold")
         s.text(X(P.W) + 80, FZ(0) + 30, f"其中底盘 {f(P.COVER_T)}", 15, "#c0392b")
-        s.text(X(0), FZ(0) + 120, f"触控板玻璃比面板低 {P.TP_DROP}，开口四周缝 {P.TP_CLR}；键帽四周缝 {P.KEY_CLR}。"
-                                  f"前缘正中是开盖用的手指凹口。", 15)
+        # side view: the wedge
+        s.dim(SY(0) - 40, SZ(0), SY(0) - 40, SZ(P.H_FRONT), "", side=1)
+        s.text(SY(0) - 60, SZ(P.H_FRONT / 2) + 6, f"前端高 {f(P.H_FRONT)}", 17, "#c0392b", anchor="end", weight="bold")
+        s.dim(SY(P.D) + 40, SZ(0), SY(P.D) + 40, SZ(P.H_BACK), "", side=-1)
+        s.text(SY(P.D) + 60, SZ(P.H_BACK / 2) + 6, f"后端高 {f(P.H_BACK)}", 17, "#c0392b", weight="bold")
+        s.text(SY(P.D / 2), SZ(P.H_BACK) - 22, f"顶面前低后高，坡度 {math.degrees(P.theta):.2f}°（每 100 mm 升高 "
+                                              f"{100 * P.tan_th:.1f} mm）", 16, "#c0392b", anchor="middle")
+        s.text(SY(0), SZ(0) + 34, "← 前（手腕）", 15)
+        s.text(SY(P.D), SZ(0) + 34, "后（键盘）→", 15, anchor="end")
+        s.text(X(0), sy0 + side_h + 50, f"触控板玻璃比面板低 {P.TP_DROP}（与面板平行），开口四周缝 {P.TP_CLR}；键帽四周缝 "
+                                        f"{P.KEY_CLR}。前缘正中是开盖用的手指凹口。", 15)
     views = [(png("v_lid_top"), ox, oy, tw, th, "俯视图（上壳，顶面朝上）"),
-             (png("v_lid_front"), ox, fy0, tw, 40 * S, "主视图（从前面看，含底盘）")]
-    sheet("D1_lid_drawing", "部件图 1　上壳（MJF PA12，1 件）", views, [lid_dims], int(ox + tw + 300), int(fy0 + 40 * S + 170))
+             (png("v_lid_front"), ox, fy0, tw, 40 * S, "主视图（从前面看，含底盘）"),
+             (png("v_lid_side"), sx0, sy0, side_w, side_h, "右视图（从右边看，含底盘）：楔形")]
+    sheet("D1_lid_drawing", "部件图 1　上壳（MJF PA12，1 件）", views, [lid_dims], int(ox + tw + 300), int(sy0 + side_h + 90))
 
     # tray sheet
     def tray_dims(s):
@@ -235,7 +249,7 @@ def drawings():
         s.text(X(P.kb_rails[1]) + 10, Y((P.kb_fy + P.kb_end) / 2), "键盘支撑条（5 条）", 15)
         for px, py in P.PIN_POS:
             s.text(X(px) + 14, Y(py) + 5, "定位销", 14)
-        s.text(X(0), Y(0) + 120, f"底板厚 {P.COVER_T}；触控板的支撑条在上壳里；卡扣臂 {P.SNAP_T} × {P.SNAP_W} × {P.SNAP_L}"
+        s.text(X(0), Y(0) + 120, f"底板厚 {P.COVER_T}；触控板的支撑条在上壳里；卡扣臂 {P.SNAP_T} × {P.SNAP_W} × {f(P.snap_l)}"
                                   f"（厚 × 宽 × 高）。", 15)
     views = [(png("v_tray_top"), ox, oy, tw, th, "俯视图（底盘，内侧朝上）")]
     sheet("D2_tray_drawing", "部件图 2　底盘（MJF PA12，1 件）", views, [tray_dims], int(ox + tw + 300), int(oy + th + 160))
@@ -254,7 +268,8 @@ def models():
             n = struct.unpack("<I", d[80:84])[0]
             pos = b"".join(d[84 + i * 50 + 12:84 + i * 50 + 48] for i in range(n))
             out[name] = base64.b64encode(pos).decode()
-    out["meta"] = dict(W=P.W, D=P.D, H=P.H, cover_t=P.COVER_T, tp_drop=P.TP_DROP, measured=P.MEASURED)
+    out["meta"] = dict(W=P.W, D=P.D, H=P.H, h_front=P.H_FRONT, h_back=P.H_BACK, cover_t=P.COVER_T, tp_drop=P.TP_DROP,
+                       measured=P.MEASURED)
     os.makedirs(SITE, exist_ok=True)
     open(os.path.join(SITE, "models.json"), "w").write(json.dumps(out))
 

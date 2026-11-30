@@ -47,6 +47,8 @@ SVC = PROFILE == "service"
 # ======================================================================================
 # Shell and structure            (service value if different, else fdm value)
 # ======================================================================================
+DECK_FRONT_H = 12.0 if SVC else None   # wedge: deck height at the front edge (wrist rest). The back height and the
+                                       #   slope follow from the Joro (it must still fit at the back). None = flat deck
 SKIN = 1.5 if SVC else 1.2           # top panel thickness (palm rests and frame)
 KB_SKIN = 1.2                        # panel thickness above the keyboard (thin to 0.8 if the key caps stand too low)
 WALL = 2.4                           # outer side wall
@@ -107,7 +109,8 @@ MAG_D, MAG_H = 6.0, 3.0              # (magnets are no longer used; kept so old 
 MAG_POCKET_CLR = 0.5
 MAG_PAD_H = 3.0
 MAG_BOSS_R = 5.5
-SNAP_W, SNAP_T, SNAP_L, SNAP_TOOTH = 12.0, 1.2, 12.0, 1.2   # front snap clips on the tray (PA12 cantilevers)
+SNAP_W, SNAP_T, SNAP_L, SNAP_TOOTH = 12.0, 1.1, 12.0, 1.0   # front snap clips on the tray (PA12 cantilevers);
+                                     #   SNAP_L is the longest allowed: a low front shortens it (snap_l below)
 SNAP_GAP = 0.3                       # arm <-> lid wall
 PIN_R0, PIN_R1, PIN_H, PIN_CLR = 2.0, 1.4, 4.0, 0.5   # 4 conical pins: stop the tray sliding (loose on purpose)
 HOOK_W, HOOK_T, HOOK_H, HOOK_TOOTH = 24.0, 1.4, 4.5, 0.9   # back-edge hooks (the lid's hinge)
@@ -135,28 +138,14 @@ for _k, _v in _json.loads(_os.environ.get("DECK_PARAMS", "{}")).items():
 # ======================================================================================
 # Derived layout (do not edit below)
 # ======================================================================================
-ka = math.atan((KB_BACK_H - KB_FRONT_H) / KB_D)          # keyboard tilt (rad)
-ta = math.atan((TP_BACK_H - TP_FRONT_H) / TP_D)          # trackpad tilt (rad)
-# plan extents of the tilted devices, measured from their front-bottom edge
-kb_top_y0 = KB_FRONT_H * math.sin(ka)                    # front top edge sits behind the front bottom edge
-kb_plan_d = KB_D * math.cos(ka) + KB_BACK_H * math.sin(ka)   # front-bottom edge -> back-top edge
-kb_top_len = KB_D / math.cos(ka)
-kb_vext = KB_FRONT_H * math.cos(ka) + KB_D * math.sin(ka)    # vertical extent once the top is level
-tp_lean_f = TP_FRONT_H * math.sin(ta)                    # front-bottom edge sticks out ahead of the glass edge
-tp_top_len = TP_D / math.cos(ta)
-tp_vext = TP_FRONT_H * math.cos(ta) + TP_D * math.sin(ta)
-
-H = KB_SKIN + kb_vext + KB_PAD + COVER_T
+ka = math.atan((KB_BACK_H - KB_FRONT_H) / KB_D)          # keyboard's own wedge angle (rad)
+ta = math.atan((TP_BACK_H - TP_FRONT_H) / TP_D)          # trackpad's own wedge angle (rad)
+kb_top_len = KB_D / math.cos(ka)                         # length of the Joro's top plate (along the plate)
+tp_top_len = TP_D / math.cos(ta)                         # length of the trackpad glass (along the glass)
 W = KB_W + 2 * KB_CLR + 2 * WALL
-z_kb_top = H - KB_SKIN               # aluminium top plate of the Joro
-z_tp_top = H - TP_DROP               # trackpad glass
-z_in_top = H - SKIN                  # underside of the panel (palm area)
-
-# --- trackpad, channel, seam rib --------------------------------------------------------
 tp_gx0 = (W - TP_W) / 2              # glass outline
 tp_gx1 = tp_gx0 + TP_W
 tp_gy0 = FRONT_MARGIN + TP_CLR
-tp_gy1 = tp_gy0 + tp_top_len
 if SVC:
     _rb = max(TP_RING[3], TP_BACK_PROTRUSION + 1.5)
     TP_RING = (TP_RING[0], TP_RING[1], TP_RING[2], _rb)
@@ -165,16 +154,81 @@ else:
     TP_RING = (_r, _r, _r, _r)
 tp_ring_in = min(TP_RING)            # smallest pocket wall offset
 tp_ring_out = tp_ring_in + RING_T
-cf = tp_gy1 + TP_RING[3] + RING_T    # front face of the trackpad cable channel
 sock_w, sock_h = (SOCK_BODY[0], SOCK_BODY[1]) if SOCK_ORIENT == "h" else (SOCK_BODY[1], SOCK_BODY[0])
 slot_w, slot_h = SOCK_SLOT if SOCK_ORIENT == "h" else SOCK_SLOT[::-1]
 CW = max(PLUG_HEAD + 0.5 - tp_ring_out, sock_w + 2 * SOCK_CLR) if PORTS else 0.0   # cable channel width
+
+
+def _stack(th, h_f):
+    """Plan layout and the Joro's lowest point for deck slope th (rad) and front height h_f.
+    The deck top is the plane z = h_f + y tan(th); both devices are tilted so their tops lie parallel to it."""
+    t = math.tan(th)
+    pk, pt = ka - th, ta - th                            # remaining tilt of each device off the desk
+    tp_gy1 = tp_gy0 + tp_top_len * math.cos(th)
+    cf = tp_gy1 + TP_RING[3] + RING_T
+    kb_fy = cf + CW + SEAM_RIB + KB_CLR_F                # Joro front-bottom edge rests on the seam rib
+    y_tf = kb_fy + KB_FRONT_H * math.sin(pk)             # Joro top front edge (plan)
+    z_fb = h_f + y_tf * t - KB_SKIN - KB_FRONT_H * math.cos(pk)
+    z_bb = z_fb - KB_D * math.sin(pk)                    # back-bottom edge: the Joro's lowest point
+    return dict(t=t, pk=pk, pt=pt, tp_gy1=tp_gy1, cf=cf, kb_fy=kb_fy, z_fb=z_fb, z_bb=z_bb)
+
+
+_z_floor = COVER_T + KB_PAD                              # the Joro's back-bottom edge may come down to here
+if DECK_FRONT_H is None:
+    theta = 0.0
+    _s0 = _stack(0.0, 0.0)
+    H_FRONT = _z_floor - _s0["z_bb"]                     # flat: lift the deck until the Joro fits
+else:
+    H_FRONT = float(DECK_FRONT_H)
+    if _stack(0.0, H_FRONT)["z_bb"] >= _z_floor:
+        raise ValueError(f"DECK_FRONT_H {H_FRONT} is not lower than the flat deck: use None")
+    if _stack(ka, H_FRONT)["z_bb"] < _z_floor:
+        raise ValueError(f"DECK_FRONT_H {H_FRONT} is too low for the Joro")
+    _lo, _hi = 0.0, ka
+    for _ in range(60):                                  # smallest slope at which the Joro still fits
+        _m = (_lo + _hi) / 2
+        if _stack(_m, H_FRONT)["z_bb"] < _z_floor:
+            _lo = _m
+        else:
+            _hi = _m
+    theta = _hi
+_S = _stack(theta, H_FRONT)
+tan_th = _S["t"]
+pk, pt = _S["pk"], _S["pt"]                              # tilt of the Joro / trackpad relative to the desk
+WEDGE = theta > 1e-9
+
+
+def top_z(y):
+    """z of the deck top surface at plan position y (before the edge chamfers)."""
+    return H_FRONT + y * tan_th
+
+
+def z_in_top(y):
+    return top_z(y) - SKIN           # underside of the panel (palm area)
+
+
+def z_kb_top(y):
+    return top_z(y) - KB_SKIN        # aluminium top plate of the Joro = underside of the panel above it
+
+
+def z_tp_top(y):
+    return top_z(y) - TP_DROP        # trackpad glass
+
+
+# plan extents of the tilted devices, measured from their front-bottom edge
+kb_top_y0 = KB_FRONT_H * math.sin(pk)                    # front top edge sits behind the front bottom edge
+kb_plan_d = KB_D * math.cos(pk) + KB_BACK_H * math.sin(pk)   # front-bottom edge -> back-top edge
+tp_lean_f = TP_FRONT_H * math.sin(pt)                    # front-bottom edge sticks out ahead of the glass edge
+
+# --- trackpad, channel, seam rib --------------------------------------------------------
+tp_gy1 = _S["tp_gy1"]
+cf = _S["cf"]                        # front face of the trackpad cable channel
 ys = cf + CW + SEAM_RIB / 2          # y of the seam rib centre line
 kb_y0 = cf + CW + SEAM_RIB           # keyboard bay front
 kb_x0 = WALL                         # keyboard bay left
-kb_fy = kb_y0 + KB_CLR_F             # Joro front-bottom edge
+kb_fy = _S["kb_fy"]                  # Joro front-bottom edge
 kb_ty0 = kb_fy + kb_top_y0           # Joro top plate front edge (plan)
-kb_ty1 = kb_ty0 + kb_top_len
+kb_ty1 = kb_ty0 + kb_top_len * math.cos(theta)
 kb_end = kb_fy + kb_plan_d + (max(KB_CLR_B, KB_BACK_PROTRUSION + 0.5 + (1.0 if SVC else 0.0))
                               if KB_BACK_PROTRUSION > 0 else KB_CLR_B)   # bay back, clears knobs on the back
 bw1 = kb_end + BACK_WALL             # back face of the keyboard back wall
@@ -193,7 +247,9 @@ else:
     _dx = CORNER_R - _ckx
     _dy = math.sqrt(max(_rneed ** 2 - _dx ** 2, 0.0)) if _dx < _rneed else 0.0
     D = max(kb_end + WALL, _cky - _dy + CORNER_R) + 0.3
-z_sock = (COVER_T + z_in_top) / 2
+H_BACK = top_z(D)                    # deck height at the back edge
+H = H_BACK                           # tallest point (bounding boxes, cut tools)
+z_sock = (COVER_T + z_in_top(0.0)) / 2   # fdm only (flat deck)
 sockets = [
     dict(name="trackpad", y=cf + CW / 2, z=z_sock),
     dict(name="keyboard", y=bw1 + SOCK_CLR + sock_w / 2, z=z_sock),
@@ -264,24 +320,36 @@ tp_rails = [tp_gx0 + v for v in (14.0, 80.0, 146.0)]
 feet = [] if SVC else [(20.0, 20.0), (W - 20.0, 20.0), (20.0, D - 20.0), (W - 20.0, D - 20.0)]
 
 
+kb_z_fb = _S["z_fb"]                 # Joro front-bottom edge z
+kb_z_bb = _S["z_bb"]                 # Joro back-bottom edge z (its lowest point, = COVER_T + KB_PAD)
+tp_fy = tp_gy0 - tp_lean_f           # trackpad front-bottom edge (plan)
+tp_z_fb = z_tp_top(tp_gy0) - TP_FRONT_H * math.cos(pt)
+
+
 def kb_bottom(y):
     """z of the Joro's (tilted) bottom face at plan position y."""
-    return z_kb_top - KB_FRONT_H * math.cos(ka) - (y - kb_fy) * math.tan(ka)
+    return kb_z_fb - (y - kb_fy) * math.tan(pk)
 
 
 def tp_bottom(y):
-    tp_fy = tp_gy0 - tp_lean_f
-    return z_tp_top - TP_FRONT_H * math.cos(ta) - (y - tp_fy) * math.tan(ta)
+    return tp_z_fb - (y - tp_fy) * math.tan(pt)
+
+
+# snap clips: the arm (and the free space above it) must stay under the panel at the front edge
+snap_l = min(SNAP_L, z_in_top(WALL) - 1.4 - COVER_T) if LID else SNAP_L
 
 
 def summary():
     rows = [
-        ("deck W x D x H", f"{W:.1f} x {D:.1f} x {H:.2f}"),
-        ("keyboard tilt / front height", f"{math.degrees(ka):.2f} deg / {KB_FRONT_H:.2f}"),
+        ("deck W x D", f"{W:.1f} x {D:.1f}"),
+        ("deck height front / back", f"{H_FRONT:.2f} / {H_BACK:.2f}  (slope {math.degrees(theta):.2f} deg)"
+                                     if WEDGE else f"{H:.2f} (flat)"),
+        ("Joro own wedge / tilt on desk", f"{math.degrees(ka):.2f} / {math.degrees(pk):.2f} deg"),
         ("Joro plan depth (tilted)", f"{kb_plan_d:.2f}  (footprint {KB_D})"),
-        ("Joro bottom front / back z", f"{kb_bottom(kb_fy):.2f} / {kb_bottom(kb_fy + KB_D * math.cos(ka)):.2f}"),
-        ("trackpad tilt", f"{math.degrees(ta):.2f} deg, glass plan depth {tp_top_len:.2f}"),
-        ("trackpad bottom front / back z", f"{tp_bottom(tp_gy0 - tp_lean_f):.2f} / {tp_bottom(tp_gy0 - tp_lean_f + TP_D * math.cos(ta)):.2f}"),
+        ("Joro bottom front / back z", f"{kb_z_fb:.2f} / {kb_z_bb:.2f}"),
+        ("trackpad own wedge / tilt", f"{math.degrees(ta):.2f} / {math.degrees(pt):.2f} deg, glass plan depth "
+                                      f"{tp_gy1 - tp_gy0:.2f}"),
+        ("trackpad bottom front / back z", f"{tp_bottom(tp_fy):.2f} / {tp_bottom(tp_fy + TP_D * math.cos(pt)):.2f}"),
         ("channel width", f"{CW:.2f}"),
         ("seam rib centre ys / bay", f"{ys:.2f} / {kb_y0:.2f}..{kb_end:.2f}"),
         ("rear zone (bay -> outside)", f"{D - kb_end:.2f}"),
@@ -290,6 +358,8 @@ def summary():
         ("seam style", SEAM_STYLE if SPLIT else "one piece"),
         ("bosses / M3 screws", f"{len(bosses)}"),
     ]
+    if LID:
+        rows.insert(-3, ("snap arm T x W x L", f"{SNAP_T} x {SNAP_W} x {snap_l:.2f}"))
     return "\n".join(f"  {k:32s} {v}" for k, v in rows)
 
 
