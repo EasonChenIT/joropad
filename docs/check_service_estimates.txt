@@ -12,7 +12,7 @@
   key cap proud of the deck        1.49 (pressed: -0.30)
   Joro top below the deck          0.30; opening gap 0.8 (front 0.3 + lean); no springs
   divider between the openings     38.48
-  back window x / z                263.2..277.2 / 11.3..19.8  (Joro port)
+  back window x / z                263.2..293.7 / 11.3..19.8  (Joro port)
   trackpad socket                  x 254.0 (Joro port 270.2), z 1.2..8.4, face 1.2 inside the back; tray 107 x 88 for 173..334 mm of cable
   trackpad plug notch x / y        145.2..159.2 / 119.0..140.4 (straight)
   trackpad cable                   straight plug, S-bend R15 over 17.5, trackpad -> Joro 39.0; groove turns R25
@@ -24,7 +24,7 @@
   FAIL measurements.json confirmed (real caliper readings, not estimates)  -> order files are blocked until this passes
   ok   Joro USB-C port face: back (the layout routes it from the back face)
 == solids
-  ok   dock: valid single solid, 768.0 cm3
+  ok   dock: valid single solid, 768.7 cm3
   info one printed part: nothing to join, no screws, clips or glue
   ok   dock: no sealed cavities (trapped powder): 0 found
 == device fit (interference volume, mm3)
@@ -59,7 +59,7 @@
   ok   trackpad plug slides straight back through the roofed slot and the tunnel into the bay at its mouth (trackpad in first, then push the plug in from the Joro's pocket): +2 0.00, +7 0.00, +15 0.00, +25 0.00, +39.0 0.00 mm3
   ok   deck roof over the trackpad plug slot: 1.47 thick (>= 1.2), part of the dock
   ok   Joro plug pulls straight back out through the window: +2 0.00, +5 0.00, +10 0.00, +20 0.00 mm3
-  ok   back face: two windows side by side - the Joro's port 14.0 x 8.6 (x 263.2..277.2), the trackpad's socket 13.0 x 7.5 (x 247.5..260.5)
+  ok   back face: two windows side by side - the Joro's port 30.5 x 8.6 (x 263.2..293.7), the trackpad's socket 13.0 x 7.5 (x 247.5..260.5)
   ok   trackpad cable hidden: covered from above at 1380 of 1380 points along its path (the plug too: under the deck's roof)
 == two USB-C sockets at the back (Joro's own port + the trackpad extension's socket; the 1-to-2 cable plugs in outside)
   ok   socket housing 14.0 x 7.0 x 28.0 in its pocket: 0.00 mm3 against the dock
@@ -73,11 +73,12 @@
   ok   trackpad cable: straight plug in a roofed slot 14.0 x 21.5, then an S-bend of radius 15 over 17.5 mm in a tunnel under the divider, turns of radius 25 under the Joro; no bend tighter than 15 mm (3.8 x cable)
   ok   deck skin over the channel under the divider: 2.24 (>= 1.5)
   ok   cable groove in the Joro's floor: 5.0 wide x 6.1 deep for a 4.0 cable, 1.2 of solid under it
-  ok   windows on the flat part of the back face (247.5..277.2 within 10.0..294.4)
+  ok   windows on the flat part of the back face (247.5..293.7 within 10.0..294.4)
   ok   bottom is one flat face: 1 face(s), 2 holes (the 2 push-out holes), no grooves
-== the two switches stay reachable
-  ok   trackpad power switch (x 227.2, 10.0 high): finger notch 14 wide, 7.5 deep, open from the top down to 7.0; probe vs dock / trackpad 0.00 / 0.00 mm3
-  ok   Joro WIRED / BT switch (x 288.2, 15.6 high): finger notch 14 wide, 6.0 deep behind the Joro, open from the top down to 12.6, back face left whole; probe vs dock / Joro 0.00 / 0.00 mm3
+== the top face and the two switches
+  ok   top face whole: 2 openings (trackpad and Joro), nothing else cut into it
+  info trackpad power switch (back edge, x 227.2): 0.5 of room behind it, nothing presses on it; not reachable while the trackpad is in: switch it before putting it in (leave it on)
+  ok   Joro WIRED / BT switch (x 288.2, 15.6 high): in the back window next to the port (30.5 x 8.6), 6.6 in from the back face - a finger nail or a pen tip; probe vs dock / Joro 0.00 / 0.00 mm3
 == one-piece parts vs bureau build volume 370 x 276 x 360
   ok   dock: 304.4 x 279.5 x 22.8 fits (5 mm margin, any orientation)
 == bureau tolerance budget (worst case +/-0.4% of length, JLC3DP MJF spec)

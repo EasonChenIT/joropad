@@ -413,18 +413,20 @@ def jobs_dock():
             J["27_socket_tray"] = lambda: render(            # Joro lifted: tray, extension cable, socket, 1-to-2 plugs
                 [(bare, GREY, 1, True), (lift(kb, 70), KB), (lift(caps, 70), CAPS), (tp, TP)] + cab,
                 png("27_socket_tray"), dict(pos=(sx + 110, P.D + 170, 190), target=(sx - 50, P.D - 60, 5), fov=32))
-            J["30_tp_switch"] = lambda: render(              # finger notch at the trackpad's power switch
-                [(bare, GREY, 1, True), (tp, TP), (kb, KB), (caps, CAPS)] + cab,
-                png("30_tp_switch"), dict(pos=(P.tp_sw_notch[0] + 60, P.tp_gy1 + 95, 85),
-                                          target=((P.tp_sw_notch[0] + P.tp_sw_notch[1]) / 2, P.tp_gy1 + 2, 6), fov=30))
-            J["31_kb_switch"] = lambda: render(              # finger notch at the Joro's WIRED / BT switch
-                [(bare, GREY, 1, True), (kb, KB), (caps, CAPS), (tp, TP)] + cab,
-                png("31_kb_switch"), dict(pos=(P.kb_sw_x - 70, P.kb_tb - 90, 95),
-                                          target=(P.kb_sw_x, P.kb_tb + 2, 14), fov=30))
+            if P.TOP_NOTCHES:
+                J["30_tp_switch"] = lambda: render(          # finger notch at the trackpad's power switch
+                    [(bare, GREY, 1, True), (tp, TP), (kb, KB), (caps, CAPS)] + cab,
+                    png("30_tp_switch"), dict(pos=(P.tp_sw_notch[0] + 60, P.tp_gy1 + 95, 85),
+                                              target=((P.tp_sw_notch[0] + P.tp_sw_notch[1]) / 2, P.tp_gy1 + 2, 6),
+                                              fov=30))
+                J["31_kb_switch"] = lambda: render(          # finger notch at the Joro's WIRED / BT switch
+                    [(bare, GREY, 1, True), (kb, KB), (caps, CAPS), (tp, TP)] + cab,
+                    png("31_kb_switch"), dict(pos=(P.kb_sw_x - 70, P.kb_tb - 90, 95),
+                                              target=(P.kb_sw_x, P.kb_tb + 2, 14), fov=30))
             J["32_back_sockets"] = lambda: render(           # the back without the 1-to-2 cable: two sockets
                 [(top, BLACK), (kb, KB), (caps, CAPS), (tp, TP), (Dk.cables()[3], CAB)], png("32_back_sockets"),
                 dict(pos=((P.sock_x + P.kb_port) / 2 - 30, P.D + 150, 40),
-                     target=((P.sock_x + P.kb_port) / 2, P.D - 5, 10), fov=28))
+                     target=((P.sock_x + P.kb_port) / 2 + 8, P.D - 5, 12), fov=28))
 
         if P.HAS_SPLITTER:
             bx0, bx1, by0, by1 = P.bay_box

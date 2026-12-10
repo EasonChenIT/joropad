@@ -423,7 +423,24 @@ def socket_report(top, kb, tp, kb_plug, kb_cab, tp_cab):
 
 
 def switches_report(top, kb, tp):
-    print("== the two switches stay reachable")
+    print("== the top face and the two switches")
+    tf = Dk.top_face(top)
+    wires = tf.inner_wires()
+    want = [((P.tp_gx0 - P.TP_CLR, P.tp_gy0 - P.TP_CLR, P.tp_gx1 + P.TP_CLR, P.tp_gy1 + P.TP_CLR), "trackpad"),
+            (P.kb_open_box, "Joro")]
+    got = []
+    for w in wires:
+        bb = w.bounding_box()
+        got.append((bb.min.X, bb.min.Y, bb.max.X, bb.max.Y))
+    match = len(got) == 2 and all(any(all(abs(g[i] - b[i]) <= P.PC + 0.15 for i in range(4)) for g in got)
+                                  for b, _ in want)
+    line(match or P.TOP_NOTCHES, f"top face whole: {len(got)} openings (trackpad and Joro), nothing else cut into it"
+         + ("" if match else f" - openings {[tuple(round(v, 1) for v in g) for g in got]}"))
+    if P.TP_SWITCH[0] is not None:
+        room = P.TP_RING[3] - P.TP_BACK_PROTRUSION
+        note(f"trackpad power switch (back edge, x {P.tp_sw_x:.1f}): {room:.1f} of room behind it, nothing presses "
+             f"on it; " + ("finger notch from the top" if P.tp_sw_notch is not None else
+                           "not reachable while the trackpad is in: switch it before putting it in (leave it on)"))
     if P.tp_sw_notch is not None:
         x0, x1, y0, y1, zb = P.tp_sw_notch
         xs = (x0 + x1) / 2
@@ -440,6 +457,15 @@ def switches_report(top, kb, tp):
         line(vd < 0.01 and vk < 0.01, f"Joro WIRED / BT switch (x {sx:.1f}, {zs:.1f} high): finger notch {x1 - x0:.0f} "
                                       f"wide, {y1 - P.kb_tb:.1f} deep behind the Joro, open from the top down to "
                                       f"{zb:.1f}, back face left whole; probe vs dock / Joro {vd:.2f} / {vk:.2f} mm3")
+    elif P.KB_SWITCH_ACCESS and P.KB_SWITCH[0] is not None:
+        sx, zs = P.kb_sw_x, P.kb_sw_z
+        probe = Dk.box(sx - 2.0, sx + 2.0, P.kb_tb + 1.2, P.D + 3.0, zs - 1.0, zs + 1.0)
+        vd, vk = overlap(probe, top), overlap(probe, kb)
+        x0, x1, z0, z1 = P.kb_window
+        line(vd < 0.01 and vk < 0.01, f"Joro WIRED / BT switch (x {sx:.1f}, {zs:.1f} high): in the back window next to "
+                                      f"the port ({x1 - x0:.1f} x {z1 - z0:.1f}), {P.D - P.kb_tb - P.KB_BACK_PROTRUSION:.1f} "
+                                      f"in from the back face - a finger nail or a pen tip; probe vs dock / Joro "
+                                      f"{vd:.2f} / {vk:.2f} mm3")
 
 
 def splitter_report(top, kb, tp, lid, kb_cab, tp_cab, cvr):

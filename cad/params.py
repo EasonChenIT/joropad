@@ -65,9 +65,11 @@ SOLID_PALM = ONE_PIECE                    # one-piece: palm rests and divider so
 SPRINGS = not ONE_PIECE                   # printed spring fingers (lid); the one-piece has plain pockets
 CABLES = ONE_PIECE                        # one-piece: cables hidden under the Joro, one shared window in the back wall
 TP_CABLE_SIDE = "right"                   # side the trackpad's side-angle plug sends its cable ("left" / "right")
-KB_SWITCH_ACCESS = True                   # the Joro's WIRED / BT switch can be reached (window: widen the back
-                                          #   window to it; one piece with the socket: a finger notch from the top)
-TP_SWITCH_ACCESS = True                   # finger notch in the divider at the trackpad's power switch
+KB_SWITCH_ACCESS = True                   # the Joro's WIRED / BT switch can be reached: the back window is widened
+                                          #   to it (or, with TOP_NOTCHES, a finger notch from the top)
+TP_SWITCH_ACCESS = True                   # with TOP_NOTCHES: finger notch in the divider at the trackpad's switch
+TOP_NOTCHES = False                       # finger notches from the top at the switches; off: the top face shows
+                                          #   nothing but the two openings (the user wants it whole)
 FOOT_MARGIN = 3.0                         # (posts under the feet: only when DEVICES_FLAT is off)
 DEVICES_FLAT = ONE_PIECE                  # like the Taobao stand: both devices lie flat in their pockets and the
                                           #   deck slope follows them (the Joro on its own feet on a flat floor)
@@ -600,6 +602,9 @@ if CABLES:
     if HAS_TP_SOCKET:
         # the Joro's window: its own plug (the 1-to-2 cable's) and, beside it, the WIRED / BT switch
         _xs = [kb_port - CAB["C1_kb_plug_width"] / 2 - CABLE_CLR, kb_port + CAB["C1_kb_plug_width"] / 2 + CABLE_CLR]
+        if KB_SWITCH_ACCESS and not TOP_NOTCHES and KB_SWITCH[0] is not None:   # the switch shows in the window
+            _sx = kb_x0 + KB_CLR + KB_SWITCH[0]
+            _xs += [_sx - (KB_SWITCH[1] or 6.0) / 2 - 2.5, _sx + (KB_SWITCH[1] or 6.0) / 2 + 2.5]
         kb_window = (min(_xs), max(_xs), _plug_lo - CABLE_CLR, _plug_hi + CABLE_CLR)
         # the extension's socket: in a pocket on GROOVE_BASE under the Joro's back edge, face SOCK_LIP inside the
         # back face; the 1-to-2 cable's plug reaches it through a window in that lip, which is narrower than the
@@ -648,16 +653,19 @@ else:
 # finger notch behind the Joro's WIRED / BT switch (on its back face, next to the port): open on top, the back
 # face stays whole
 kb_sw_notch = None
-if ONE_PIECE and CABLES and HAS_TP_SOCKET and KB_SWITCH_ACCESS and KB_SWITCH[0] is not None:
+if KB_SWITCH[0] is not None and CABLES:
     kb_sw_x = kb_x0 + KB_CLR + KB_SWITCH[0]
     kb_sw_z = kb_port_z                                      # same height as the port (back-face photo)
+if ONE_PIECE and CABLES and HAS_TP_SOCKET and KB_SWITCH_ACCESS and TOP_NOTCHES and KB_SWITCH[0] is not None:
     _sww = (KB_SWITCH[1] or 6.0) + 8.0
     kb_sw_notch = (kb_sw_x - _sww / 2, kb_sw_x + _sww / 2, kb_tb - 0.5, D - 1.6, kb_sw_z - 3.0)
 # finger notch in the divider at the trackpad's power switch (on its back edge)
 tp_sw_notch = None
-if ONE_PIECE and TP_SWITCH_ACCESS and TP_SWITCH[0] is not None:
-    _swx = tp_gx0 + TP_SWITCH[0]
+if TP_SWITCH[0] is not None:
+    tp_sw_x = tp_gx0 + TP_SWITCH[0]
     tp_sw_z = tp_bottom(tp_by) + (TP_SWITCH[1] or TP_PORT_Z) * math.cos(pt)
+if ONE_PIECE and TP_SWITCH_ACCESS and TOP_NOTCHES and TP_SWITCH[0] is not None:
+    _swx = tp_sw_x
     _sww = (TP_SWITCH[2] or 6.0) + 8.0                       # the knob's travel + a fingertip
     tp_sw_notch = (_swx - _sww / 2, _swx + _sww / 2, tp_gy1 - 0.5, tp_gy1 + TP_RING[3] + 7.0, tp_sw_z - 3.0)
 

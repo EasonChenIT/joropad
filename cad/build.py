@@ -99,12 +99,13 @@ def order_note(parts):
     if P.ONE_PIECE:
         t += ("底面的两个长圆孔是取出设备用的手指孔，是设计如此。/ The two slots through the bottom are finger holes, on purpose.\n")
     if P.CABLES and getattr(P, "HAS_TP_SOCKET", False):
-        t += ("后面的两个方孔、触控板后面的插头槽和隔断下面的通道、键盘口袋底上的浅槽和小方坑是充电线和插座的位置；"
-              "两个开关旁边从顶面开下去的小缺口是手指拨开关用的。都是设计如此。\n"
+        n = P.TOP_NOTCHES
+        t += ("后面的两个方孔、触控板后面的插头槽和隔断下面的通道、键盘口袋底上的浅槽和小方坑是充电线和插座的位置"
+              + ("；两个开关旁边从顶面开下去的小缺口是手指拨开关用的" if n else "") + "。都是设计如此。\n"
               "    The two windows in the back face, the plug slot and tunnel behind the trackpad opening, the shallow "
-              "tray and the small pocket in the keyboard pocket floor are for the cables and a socket; the two small "
-              "notches from the top face next to the openings are finger notches for the devices' switches. All on "
-              "purpose.\n")
+              "tray and the small pocket in the keyboard pocket floor are for the cables and a socket"
+              + ("; the two small notches from the top face next to the openings are finger notches for the devices' "
+                 "switches" if n else "") + ". All on purpose.\n")
     elif P.CABLES:
         t += ("后面的方孔、触控板后面的插头槽、隔断下面的通道和键盘口袋底上的线槽是充电线的走线位置，是设计如此。\n"
               "    The window in the back face, the plug slot behind the trackpad opening, the tunnel under the divider and "
