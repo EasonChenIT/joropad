@@ -559,7 +559,7 @@ def drawings_dock():
     views = [(png("v_dock_bottom"), ox, oy, tw, th, "仰视图（翻过来看底面，左右和正放时相反）")]
     if P.CABLES:
         views.append((png("v_dock_back"), ox, by0, tw, bh, "后视图（从后面看，左右和正放时相反）"))
-    sheet("D2_dock_bottom", "部件图 2　主板底面和后面：取出孔、出线口" if P.CABLES else "部件图 2　主板底面：两个取出孔",
+    sheet("D2_dock_bottom", ("部件图 2　主板底面和后面：取出孔、后面两个窗口" if getattr(P, "HAS_TP_SOCKET", False) else "部件图 2　主板底面和后面：取出孔、出线口") if P.CABLES else "部件图 2　主板底面：两个取出孔",
           views, [bottom_dims], int(ox + tw + 300), int((by0 + bh + 110) if P.CABLES else (oy + th + 120)))
 
 def models():
