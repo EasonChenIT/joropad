@@ -19,6 +19,8 @@ cx, cy = P.W / 2, P.D / 2
 
 def main(which=None):
     top, cov = Dk.top_case(), Dk.cover()
+    if getattr(P, "HAS_SLOT_COVER", False):              # show the plug cover plate in place
+        top = top.fuse(Dk.slot_cover()).clean()
     kb, caps, tp = Dk.keyboard(), Dk.keycaps(), Dk.trackpad()
     socks = Dk.socket_bodies()
     jobs = {}

@@ -23,7 +23,7 @@
   FAIL measurements.json confirmed (real caliper readings, not estimates)  -> order files are blocked until this passes
   ok   Joro USB-C port face: back (the layout routes it from the back face)
 == solids
-  ok   dock: valid single solid, 699.9 cm3
+  ok   dock: valid single solid, 699.7 cm3
   info one printed part: nothing to join, no screws, clips or glue
   ok   dock: no sealed cavities (trapped powder): 0 found
 == device fit (interference volume, mm3)
@@ -57,11 +57,16 @@
   ok   trackpad plug lifts straight out of its open-top notch (the trackpad comes out with the cable still in): +1 0.00, +3 0.00, +6 0.00, +10 0.00, +20 0.00 mm3
   ok   Joro plug pulls straight back out through the window: +2 0.00, +5 0.00, +10 0.00, +20 0.00 mm3
   ok   ONE window in the back face for both cables: 14.4 x 17.7, x 255.0..269.4 (the trackpad cable runs under the Joro plug)
-  ok   trackpad cable hidden: covered from above at 657 of 657 points along its path (only the plug shows, in its notch)
+  ok   trackpad cable hidden: covered from above at 708 of 708 points along its path (the plug too: under the cover plate)
+  ok   cover plate: valid single solid, 0.62 cm3, 1.80 thick
+  ok   cover plate vs dock: 0.74 mm3 (only its two friction bumps)
+  ok   cover plate clear of the plug, cable and trackpad: 0.00 mm3
+  ok   cover plate flush with the deck: 0.000
+  info the trackpad drops in with its cable attached; then press the cover plate into its recess
   ok   trackpad cable: straight plug in an open-top slot 14.0 x 21.5, then an S-bend of radius 15 over 17.5 mm in a tunnel under the divider, turns of radius 25 under the Joro; no bend tighter than 15 mm (3.8 x cable)
   ok   deck skin over the channel under the divider: 2.24 (>= 1.5)
   ok   cable groove in the Joro's floor: 5.0 wide x 4.9 deep for a 4.0 cable, 1.2 of solid under it
-  ok   window on the flat part of the back face (255.0..269.4 within 10.0..286.4)
+  ok   window on the flat part of the back face (140.0..156.4 within 10.0..286.4)
   ok   bottom is one flat face: 1 face(s), 2 holes (the 2 push-out holes), no grooves
 == one-piece parts vs bureau build volume 370 x 276 x 360
   ok   dock: 296.4 x 279.5 x 21.6 fits (5 mm margin, any orientation)

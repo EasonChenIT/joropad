@@ -71,6 +71,9 @@ DEVICES_FLAT = ONE_PIECE                  # like the Taobao stand: both devices 
 GROOVE_BASE = 1.2                         # solid left under the cable groove (the bottom stays one flat face)
 CABLE_BEND_R = 15.0                       # smallest bend radius the trackpad cable is given (durability)
 GROOVE_TURN_R = 25.0                      # radius of the groove's two turns under the Joro
+SLOT_COVER = True                         # straight route: a small printed plate hides the trackpad plug slot
+COVER_LEDGE = 1.2                         # ledge around the slot that the plate rests on
+COVER_FIT = 0.15                          # gap between the plate and its recess, per side
 CABLE_CLR = 1.0                           # gap around every plug housing
 # ======================================================================================
 # Shell and structure            (service value if different, else fdm value)
@@ -226,6 +229,7 @@ if _fr and _bk:
 else:
     _yf, _hf, _yb, _hb, _phi = 0.0, 0.0, KB_D, 0.0, 0.0
 TP_STRAIGHT = ONE_PIECE and CABLES and DEVICES_FLAT and _ct == "straight"
+HAS_SLOT_COVER = TP_STRAIGHT and SLOT_COVER
 if TP_STRAIGHT:
     # straight route: the plug points straight back from the trackpad (open-top slot), then the cable eases down in
     # an S-bend (radius CABLE_BEND_R) inside a short tunnel under the divider to the groove in the Joro's floor.
@@ -526,6 +530,10 @@ if CABLES:
         _z0 = GROOVE_BASE
         if abs(tp_exit_x - lane_x) < 2 * GROOVE_TURN_R:
             raise ValueError("trackpad port and Joro port too close in x for two wide turns")
+        # cover plate over the slot: flush with the deck, as thick as the room above the plug allows (<= 1.8)
+        _room = top_z(tp_gy1 + TP_CLR) - (tp_port_z + _t2)
+        cover_t = min(1.8, _room - 0.6)
+        cover_box = (_x0 - COVER_LEDGE, _x1 + COVER_LEDGE, tp_gy1 + TP_CLR, _pe + CABLE_CLR + COVER_LEDGE)   # recess
     elif DEVICES_FLAT:
         # groove in the Joro's floor: straight back from the channel under the divider, across, and out under
         # the Joro's own plug (the Taobao stand's "upper half: keyboard port / lower half: cable" window)

@@ -29,6 +29,8 @@ def png(name):
 
 def parts():
     top, tray = Dk.top_case(), Dk.cover()
+    if getattr(P, "HAS_SLOT_COVER", False):              # show the plug cover plate in place
+        top = top.fuse(Dk.slot_cover()).clean()
     kb, caps, tp = Dk.keyboard(), Dk.keycaps(), Dk.trackpad()
     return top, tray, kb, caps, tp
 
@@ -386,9 +388,11 @@ def jobs_dock():
                                              dict(pos=(P.kb_port - 120, P.D + 220, 140),
                                                   target=(P.kb_port + 60, P.D - 20, 5), fov=30))
         nx0, nx1, ny0, ny1, nzb = P.tp_notch
+        bare = Dk.top_case()                                  # the dock without its cover plate
+        cvr = [(lift(Dk.slot_cover(), 45), GREY2)] if P.HAS_SLOT_COVER else []
         J["26_tp_cable_notch"] = lambda: render(           # seen from behind, Joro left out, trackpad half-way in
-            [(top, GREY, 1, True), (lift(tp, 30), TP)] + [(lift(c, 30), CAB) for c in Dk.cables()[2:3]]
-            + [(c, CAB) for c in Dk.cables()[3:4]],
+            [(bare, GREY, 1, True), (lift(tp, 30), TP)] + [(lift(c, 30), CAB) for c in Dk.cables()[2:3]]
+            + [(c, CAB) for c in Dk.cables()[3:4]] + cvr,
             png("26_tp_cable_notch"), dict(pos=((nx0 + nx1) / 2 - 110, ny1 + 150, 150),
                                            target=((nx0 + nx1) / 2 - 20, ny0 - 10, 12), fov=32))
 

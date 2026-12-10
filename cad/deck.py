@@ -344,6 +344,27 @@ def _grow_quad(quad, corner, ctr, w):
     return rect(x0, y0, x1, y1)
 
 
+def slot_recess():
+    """Shallow recess round the trackpad plug slot: the cover plate rests on its ledge, flush with the deck."""
+    x0, x1, y0, y1 = P.cover_box
+    return prism(rect(x0, y0 - 1.0, x1, y1), -1, P.H + 1) & above(-P.cover_t)
+
+
+@lru_cache(None)
+def slot_cover():
+    """The second printed part: a plate that hides the trackpad plug, top face flush with (and sloped like) the
+    deck. Two small bumps on its long edges hold it by friction; a nail notch in the dock's recess lifts it."""
+    if not P.HAS_SLOT_COVER:
+        return None
+    x0, x1, y0, y1 = P.cover_box
+    g = P.COVER_FIT
+    plate = prism(rect(x0 + g, y0 + g, x1 - g, y1 - g), -1, P.H + 1) & above(-P.cover_t) & under(0.0)
+    ym = (y0 + y1) / 2
+    zb = P.top_z(ym) - P.cover_t / 2
+    bumps = [Pos(x, ym, zb) * Rot(90, 0, 0) * Cylinder(0.5, 5.0) for x in (x0 + g + 0.2, x1 - g - 0.2)]
+    return plate.fuse(*bumps).clean()
+
+
 def tp_groove_path():
     """Centre line of the trackpad cable's groove in the Joro's floor (straight route)."""
     yt = P.lane_turn_y
@@ -470,6 +491,11 @@ def one_piece():
             body = cut(body, tp_cable_cuts() + kb_cable_cuts())
         body = chamfer([e for w in top_face(body).inner_wires() for e in w.edges()], P.PC)
         body = cut(body, [prism(h, -1, P.H + 1) for h in push_hole_sketches()])   # through the raised floors
+        if P.HAS_SLOT_COVER:   # recess for the cover plate (after the chamfer: crisp edges, hairline seam)
+            x0, x1, y0, y1 = P.cover_box
+            nail = prism(rect((x0 + x1) / 2 - 2.5, y1 - 0.5, (x0 + x1) / 2 + 2.5, y1 + 1.2), -1, P.H + 1) \
+                & above(-1.0)
+            body = cut(body, [slot_recess(), nail])
         return fuse(body, kb_rail_solids() + tp_rail_solids() + holders())
     body = cut(body, [capped(inner_outline(), P.COVER_T, -P.SKIN)])               # hollow between floor and panel
     openings = [prism(tp_off(P.TP_CLR), P.COVER_T, P.H + 1), prism(kb_open(), P.COVER_T, P.H + 1)]

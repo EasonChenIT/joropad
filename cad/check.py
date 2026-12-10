@@ -291,14 +291,15 @@ def cables_report(top, kb, tp):
          f"(the trackpad cable runs {'under' if abs(P.tp_exit_x - P.kb_port) < 0.01 else 'beside'} the Joro plug)"
          + ("" if P.KB_SWITCH[0] is not None else "; mode switch position not measured yet (K18 / K19)"))
     # hidden: above every point of the trackpad cable inside the deck (outside the notch) there is dock or a device
-    shield = [top, kb, tp]
+    cvr = Dk.slot_cover()
+    shield = [top, kb, tp] + ([cvr] if cvr is not None else [])
     pts, vis = 0, []
     nx0, nx1, ny0, ny1, nzb = P.tp_notch
     for e in tp_cab.edges():
         for t in (0.1, 0.3, 0.5, 0.7, 0.9):
             q = e.position_at(t)
             inside = 1.0 < q.X < P.W - 1.0 and 1.0 < q.Y < P.D - 1.0
-            in_notch = nx0 - 1 <= q.X <= nx1 + 1 and ny0 - 1 <= q.Y <= ny1 + 1
+            in_notch = cvr is None and nx0 - 1 <= q.X <= nx1 + 1 and ny0 - 1 <= q.Y <= ny1 + 1
             if not inside or in_notch:
                 continue
             pts += 1
@@ -306,7 +307,19 @@ def cables_report(top, kb, tp):
             if not any(overlap(col, sh) > 0.01 for sh in shield):
                 vis.append((round(q.X), round(q.Y)))
     line(not vis, f"trackpad cable hidden: covered from above at {pts - len(vis)} of {pts} points along its path"
-         + (f"; visible at {vis[:5]}" if vis else "") + " (only the plug shows, in its notch)")
+         + (f"; visible at {vis[:5]}" if vis else "")
+         + (" (the plug too: under the cover plate)" if cvr is not None else " (only the plug shows, in its notch)"))
+    if cvr is not None:
+        line(cvr.is_valid and len(cvr.solids()) == 1, f"cover plate: valid single solid, {cvr.volume / 1000:.2f} cm3, "
+                                                      f"{P.cover_t:.2f} thick")
+        bumps = overlap(cvr, top)
+        line(bumps < 3.0, f"cover plate vs dock: {bumps:.2f} mm3 (only its two friction bumps)")
+        v = overlap(cvr, tp_plug) + overlap(cvr, tp_cab) + overlap(cvr, tp)
+        line(v < 0.01, f"cover plate clear of the plug, cable and trackpad: {v:.2f} mm3")
+        x0, x1, y0, y1 = P.cover_box
+        flush = max(abs(_top_at(cvr, (x0 + x1) / 2, y) - _top_at(top, x0 - 3.0, y)) for y in (y0 + 2, y1 - 2))
+        line(flush < 0.02, f"cover plate flush with the deck: {flush:.3f}")
+        note("the trackpad drops in with its cable attached; then press the cover plate into its recess")
     if P.TP_STRAIGHT:
         line(P.CABLE_BEND_R >= 3.5 * P.cab_d and P.GROOVE_TURN_R >= P.CABLE_BEND_R,
              f"trackpad cable: straight plug in an open-top slot {nx1 - nx0:.1f} x {ny1 - ny0:.1f}, then an S-bend of "

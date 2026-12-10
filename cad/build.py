@@ -81,14 +81,17 @@ def order_note(parts):
     t += "文件 Files: " + ", ".join(f"{f}.stl ({c} {e})" for f, c, e, _ in parts) + "\n" + COMMON
     t += ("数量 Qty: 1 件（只有这一个零件）/ 1 piece (this is the only part).\n" if one else
           "数量 Qty: 各 1 件 / 1 of each.\n")
-    t += ("不要打磨或额外后处理：两个口袋按设备尺寸开，只留很小的间隙 / No sanding or extra post-processing: the two "
-          "pockets are sized to the devices with small gaps.\n"
-          if one and not P.SPRINGS else
-          "不要打磨或额外后处理：零件上有 1 mm 的弹片 / No sanding or extra post-processing: the part has 1 mm spring fingers.\n"
-          if one else "不要打磨或额外后处理：零件上有 1 mm 的弹片和卡扣 / No sanding or extra post-processing: "
-                      "the parts have 1 mm spring fingers and snap clips.\n")
-    t += ("外观面 Cosmetic face: 顶面（有两个大开口的那一面）/ the top face (the one with the two large openings).\n" if one else
-          "外观面 Cosmetic face: 上壳顶面（有两个大开口的平面）/ the flat top face of top_case (the one with the two large openings).\n")
+    if P.ONE_PIECE:
+        t += ("不要打磨或额外后处理：口袋按设备尺寸开，只留很小的间隙 / No sanding or extra post-processing: the "
+              "pockets are sized to the devices with small gaps.\n")
+        t += "外观面 Cosmetic face: 主板顶面（有两个大开口的那一面）/ the top face of the dock (the one with the two large openings).\n"
+        if not one:
+            t += ("插头盖板是一块小板，顶面也是外观面，要和主板同一批、同颜色打印。/ The small plug cover plate shows on top "
+                  "too: print it in the same batch and colour as the dock.\n")
+    else:
+        t += ("不要打磨或额外后处理：零件上有 1 mm 的弹片和卡扣 / No sanding or extra post-processing: "
+              "the parts have 1 mm spring fingers and snap clips.\n")
+        t += "外观面 Cosmetic face: 上壳顶面（有两个大开口的平面）/ the flat top face of top_case (the one with the two large openings).\n"
     if P.WEDGE:
         t += (f"顶面是斜面：前低后高的楔形（前缘高 {P.H_FRONT:.1f}，后缘高 {P.H_BACK:.1f}），是设计如此，不是变形。\n"
               f"    The top face is sloped on purpose (wedge: {P.H_FRONT:.1f} mm at the front, {P.H_BACK:.1f} mm at the back); "
@@ -96,9 +99,9 @@ def order_note(parts):
     if P.ONE_PIECE:
         t += ("底面的两个长圆孔是取出设备用的手指孔，是设计如此。/ The two slots through the bottom are finger holes, on purpose.\n")
     if P.CABLES:
-        t += ("后面的方孔、触控板后面的缺口和口袋边沿下面的空间是充电线的走线位置，是设计如此。\n"
-              "    The window in the back face, the notch behind the trackpad opening and the spaces under the pocket rims "
-              "are cable paths, on purpose.\n")
+        t += ("后面的方孔、触控板后面的插头槽、隔断下面的通道和键盘口袋底上的线槽是充电线的走线位置，是设计如此。\n"
+              "    The window in the back face, the plug slot behind the trackpad opening, the tunnel under the divider and "
+              "the groove in the keyboard pocket floor are cable paths, on purpose.\n")
     if P.SOLID_PALM:
         t += (f"零件是实心的（没有封闭空腔），最厚处约 {P.H_BACK:.1f} mm。/ The part is solid (no enclosed cavities), "
               f"up to about {P.H_BACK:.1f} mm thick.\n")
@@ -124,6 +127,8 @@ def build_service():
     top, cov = Dk.top_case(), Dk.cover()
     if P.ONE_PIECE:
         parts = [("joro_dock", "主板", "dock", top)]
+        if Dk.slot_cover() is not None:
+            parts.append(("plug_cover", "插头盖板", "plug cover plate", Dk.slot_cover()))
     else:
         parts = [("top_case", "上壳", "top lid", top), ("bottom_cover", "底盘", "bottom tray", cov)]
     for name, _, _, part in parts:
