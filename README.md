@@ -1,28 +1,31 @@
 # joropad
 
-Razer Joro + Apple Magic Trackpad（USB-C）组合成的笔记本式主板，用 3D 打印制作。顶面是前低后高的楔形：前缘高 12.0 mm（手腕靠在这里），后缘高 19.9 mm，坡度 1.84°，和笔记本电脑的手感接近。只露出键帽；触控板玻璃和面板平行，低 0.3 mm。整个上壳是一个卡扣固定的盖子，掀开就能拿出键盘和触控板去充电。只有两个打印件，不需要螺丝、磁铁、泡棉、胶水等任何额外材料。
+Razer Joro + Apple Magic Trackpad（USB-C）组合成的笔记本式主板，用 3D 打印制作。整个主板是**一整块打印件**，像淘宝上妙控键盘 + 妙控板的一体底座那样：后面是键盘口袋，前面是触控板口袋，中间隔一条 10 mm 的隔断。键盘和触控板从上面直接放进去，由打印出来的弹片夹住；要拿出来充电时，手指从底面的孔往上一推就出来。键盘铝面和触控板玻璃都比面板低 0.3 mm。顶面是前低后高的楔形：前缘高 12.0 mm（手腕靠在这里），后缘高 18.5 mm，坡度 1.50°。不需要螺丝、磁铁、泡棉、胶水等任何额外材料。
 
 ![deck](docs/img/svc_hero.png)
-![open](docs/img/svc_lid_open.png)
+![drop in](docs/img/svc_exploded.png)
+![empty](docs/img/svc_empty.png)
 
-用 build123d（OpenCascade）建模，可以直接输出 STEP。有两种生成方式：
+用 build123d（OpenCascade）建模，可以直接输出 STEP。有三种生成方式：
 
-- **service（默认）**：交给打印服务商一次成型。上壳、底盘各打一整块（JLC3DP MJF 尼龙 PA12），底盘是全封闭的实心板。
-  - 上壳靠前面 2 个打印卡扣和后边 4 个挂钩扣在底盘上，没有螺丝，也没有充电口。
-  - 键盘和触控板由上壳里打印出来的弹片从两边夹住、自动居中，弹片同时吃掉服务商的打印公差。
+- **service（默认）**：一体式开口底座，交给打印服务商一次成型（JLC3DP MJF 尼龙 PA12），只有 1 个打印件，约 224 g。
+  - 键盘和触控板从上面放进口袋，口袋边沿下面藏着打印出来的弹片（键盘 7 片、触控板 8 片），把设备推到正中间，同时吃掉服务商的打印公差。
+  - 键盘和触控板底下的底板是实心的，各开一个 20 × 50 的长圆取出孔。掌托（触控板左右两块）的底面是敞开的加强筋：MJF 打印件不能有封闭空腔，否则里面的未烧结粉末倒不出来。
+  - 没有充电口：充电时把设备拿出来。
   1. 先按 [实测表](docs/measure_sheet.md) 量好设备尺寸。
   2. 下单和装配看 [下单与装配指南](docs/order_guide.md)。
   3. **实测值没确认之前，程序不会生成下单文件。**
+- **lid**（上一版）：上壳 + 底盘两件，上壳用 2 个卡扣和 4 个挂钩扣在全封闭的底盘上，掀开上壳取设备。用 `DECK_PROFILE=lid` 生成，图在 [docs/gallery_lid](docs/gallery_lid)。
 - **fdm**（v9）：用自己的 256 mm 打印机打，拆成 8 块，带两个 USB-C 充电口，用螺丝固定。见 [docs/v9_notes.md](docs/v9_notes.md)。`out/print/` 和 `out/joro_deck_v9_step.zip` 是 v9 按估计值生成的快照。
 
 上一版的交接文档：[docs/v8_handoff.md](docs/v8_handoff.md)
 
-成品效果图、细节图和部件图在 [docs/gallery](docs/gallery)。可以旋转的 3D 页面在 `site/`，用 `python tools/gallery.py` 重新生成。
+一体式底座的效果图、细节图和部件图在 [docs/gallery](docs/gallery)。可以旋转的 3D 页面在 `site/`，用 `python tools/gallery.py` 重新生成。
 
 ## 文件
 
 **服务商版**：实测值确认后，由 `python build.py` 生成到 `out/service/`，内容包括：
-- `top_case.stl/.step`（上壳）、`bottom_cover.stl/.step`（底盘）
+- `joro_dock.stl/.step`（主板，唯一的打印件）
 - `assembly_reference.step`（含设备包络）
 - `订单说明.txt`
 
@@ -49,6 +52,7 @@ python params.py              # 打印尺寸摘要
 python check.py               # 干涉、间隙、公差余量、打印尺寸等检查，有失败时返回非零
 python build.py               # 下单文件 -> ../out/service（要求 measurements.json 里 confirmed 为 true）
 python build.py --preview     # 用估计值预览 -> ../out/service_preview（不要拿去下单）
+DECK_PROFILE=lid python build.py   # 上一版：上壳 + 底盘两件
 DECK_PROFILE=fdm python build.py   # v9 的 8 块分块版本
 ```
 
@@ -61,7 +65,7 @@ DECK_PARAMS='{"SEAM_STYLE":"dovetail","KB_SKIN":0.8}' python build.py
 DECK_PARAMS='{"DECK_FRONT_H":13.0}' python check.py    # 楔形前缘高度；后缘和坡度自动算（键盘要放得下）
 ```
 
-楔形只改前缘高度 `DECK_FRONT_H` 一个数（service 默认 12.0；设为 `null` 就是原来的水平顶面）。后缘高度由键盘决定，基本固定在 19.9 左右：键盘本身是前低后高的，顶面倾斜以后键盘不用再垫那么高，所以后面不会变高。前缘可调范围 12–19.5 mm：前缘越低，前面卡扣臂越短，低于约 11.9 mm 时卡扣臂弯曲应变超过 PA12 的 3%，`check.py` 会报失败（要更低就得把卡扣挪位置）。
+楔形只改前缘高度 `DECK_FRONT_H` 一个数（service 默认 12.0；设为 `null` 就是原来的水平顶面）。后缘高度由键盘决定，一体式大约 18.5：键盘本身是前低后高的，顶面倾斜以后键盘不用再垫那么高。一体式没有卡扣，前缘可以再低一些，`check.py` 要求不低于 10 mm（太低就托不住手腕）。lid 版前缘最低约 11.9 mm，再低前面卡扣臂的弯曲应变会超过 PA12 的 3%。
 
 预览图由 `tools/make_images.py` 生成。它需要 node、playwright，并且要在 `RENDER_DIR` 里执行过 `npm install three`。
 
@@ -69,8 +73,8 @@ DECK_PARAMS='{"DECK_FRONT_H":13.0}' python check.py    # 楔形前缘高度；�
 
 ```
 cad/measurements.json  设备实测值（编号对应 docs/measure_sheet.md）
-cad/params.py     全部参数和派生布局（service / fdm 两套）
-cad/deck.py       上壳、底盖、设备包络、试配件
+cad/params.py     全部参数和派生布局（service / lid / fdm 三套）
+cad/deck.py       一体式主板、上壳和底盖（lid / fdm）、设备包络、试配件
 cad/split.py      分块（直缝 / 燕尾缝）和打印朝向
 cad/check.py      设计校验
 cad/build.py      导出 STEP / STL / 3MF

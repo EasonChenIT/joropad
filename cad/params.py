@@ -4,11 +4,13 @@ Units mm. Axes as in v8: x to the right, y toward the back (y=0 is the edge near
 z up (z=0 is the desk). Device dimensions come from measurements.json (IDs match docs/measure_sheet.md).
 Everything below the "derived" line is computed; edit only the inputs above it.
 
-PROFILE "service": one-piece parts for a print bureau (JLC3DP MJF PA12). The top case is a lift-off lid on a
-                   full-footprint tray, held by printed snap clips + back hooks. Nothing else to buy: no screws,
-                   magnets, foam or glue. Both devices are held in the lid by printed spring fingers that push
-                   them against printed datum pads, which also absorbs the bureau's +/-0.4% tolerance.
-                   No charging ports: open the lid, take the Joro and the trackpad out, charge them outside.
+PROFILE "service": ONE printed part for a print bureau (JLC3DP MJF PA12): an open dock. The Joro and the
+                   trackpad drop in from the top into two pockets; printed spring fingers under the pocket lips
+                   centre them (and absorb the bureau's +/-0.4% tolerance). To take a device out, push it up
+                   through the stadium hole in the floor under it. The Joro's top plate shows, 0.3 below the deck.
+                   Nothing else to buy: no screws, magnets, foam or glue. No charging ports: lift the devices out.
+PROFILE "lid"    : the previous service design - two parts, a lift-off lid (only the key caps show) on a
+                   full-footprint tray, held by printed snap clips + back hooks.
 PROFILE "fdm"    : v9 - eight tiles for a 256 mm home printer (PETG), tight fits, heat-set inserts.
 """
 import json as _json, math, os as _os
@@ -43,18 +45,25 @@ TP_PORT_X = FP["T6_tp_port_from_left"]
 PLUG_HEAD = FP["P1_plug_head_length"]
 PLUG_W = FP["P2_plug_head_width"]
 
-SVC = PROFILE == "service"
+SVC = PROFILE in ("service", "lid")       # made by a print bureau
+ONE_PIECE = PROFILE == "service"          # open dock, one part
+LID = PROFILE == "lid"                    # lift-off lid on a tray, two parts
 # ======================================================================================
 # Shell and structure            (service value if different, else fdm value)
 # ======================================================================================
 DECK_FRONT_H = 12.0 if SVC else None   # wedge: deck height at the front edge (wrist rest). The back height and the
                                        #   slope follow from the Joro (it must still fit at the back). None = flat deck
 SKIN = 1.5 if SVC else 1.2           # top panel thickness (palm rests and frame)
-KB_SKIN = 1.2                        # panel thickness above the keyboard (thin to 0.8 if the key caps stand too low)
+KB_SKIN = 0.3 if ONE_PIECE else 1.2  # lid / fdm: panel over the Joro's frame (thin to 0.8 if the key caps stand too low)
+                                     # one-piece: how far the Joro's top plate sits below the deck top (open pocket)
+KB_GAP = 0.8                         # one-piece: visible gap Joro top outline <-> pocket opening (sides and back)
+DIVIDER = 10.0                       # one-piece: deck strip between the trackpad opening and the Joro opening
+PUSH_HOLE = (20.0, 50.0)             # one-piece: stadium hole in the floor under each device (width, length)
 WALL = 2.4                           # outer side wall
 COVER_T = 1.6                        # bottom cover plate
 COVER_GAP = 0.5 if SVC else 0.2      # cover <-> wall gap, per side
-KB_PAD = 0.4 if SVC else 0.5         # rail -> Joro gap (service: bare backstop; the spring fingers hold the Joro up)
+KB_PAD = 0.0 if ONE_PIECE else (0.4 if SVC else 0.5)   # rail -> Joro gap (one-piece: the Joro sits on the rails;
+                                     #   lid: bare backstop, the spring fingers hold the Joro up)
 TP_PAD = 0.0 if SVC else 0.5         # rail -> trackpad gap (service: trackpad sits directly on the lid's rails)
 TP_DROP = 0.3                        # trackpad glass below the deck top
 TP_CLR = 0.5 if SVC else 0.3         # visible gap glass <-> top opening
@@ -64,7 +73,7 @@ TP_RING = (2.0, 2.0, 2.3, 2.0)                # front +0.3: the tilted front fac
 RING_T = 1.2                         # trackpad pocket wall
 CRUSH = 0.0 if SVC else 0.15         # crush-rib interference; 0 disables the ribs
 KB_CLR = 2.0 if SVC else 0.4         # keyboard bay side clearance (service: opposing springs left and right)
-KB_CLR_F = 0.1 if SVC else 0.4       # bay front: the seam rib is the datum (service)
+KB_CLR_F = 0.1 if SVC else 0.4       # bay front: the seam rib is the datum (service; one-piece: the divider wall)
 KB_CLR_B = 3.0 if SVC else 0.4       # bay back: room for the spring fingers (service)
 SPRING_T, SPRING_L, SPRING_PRELOAD = 1.0, 12.0, 1.0   # printed leaf springs: thickness, length, nominal squeeze
 KF_R = M["K12b_keycap_corner_r"] + (0.8 if SVC else 0.5)
@@ -103,7 +112,6 @@ SOCK_ORIENT = "h"                    # "h": slot horizontal (like a laptop). "v"
 # ======================================================================================
 SPLIT = not SVC                      # service: one-piece top case and cover; fdm: tiles
 PORTS = not SVC                      # USB-C charging sockets in the left face (fdm/v9 only)
-LID = SVC                            # top case lifts off a full-footprint tray (magnets + back hooks)
 # --- lid closure (service) ---
 MAG_D, MAG_H = 6.0, 3.0              # (magnets are no longer used; kept so old configs still load)
 MAG_POCKET_CLR = 0.5
@@ -156,7 +164,12 @@ tp_ring_in = min(TP_RING)            # smallest pocket wall offset
 tp_ring_out = tp_ring_in + RING_T
 sock_w, sock_h = (SOCK_BODY[0], SOCK_BODY[1]) if SOCK_ORIENT == "h" else (SOCK_BODY[1], SOCK_BODY[0])
 slot_w, slot_h = SOCK_SLOT if SOCK_ORIENT == "h" else SOCK_SLOT[::-1]
-CW = max(PLUG_HEAD + 0.5 - tp_ring_out, sock_w + 2 * SOCK_CLR) if PORTS else 0.0   # cable channel width
+if PORTS:                            # cable channel width
+    CW = max(PLUG_HEAD + 0.5 - tp_ring_out, sock_w + 2 * SOCK_CLR)
+elif ONE_PIECE:                      # hollow under the divider so the strip between the openings is DIVIDER wide
+    CW = max(0.0, DIVIDER + TP_CLR - (TP_RING[3] + RING_T + SEAM_RIB))
+else:
+    CW = 0.0
 
 
 def _stack(th, h_f):
@@ -229,6 +242,9 @@ kb_x0 = WALL                         # keyboard bay left
 kb_fy = _S["kb_fy"]                  # Joro front-bottom edge
 kb_ty0 = kb_fy + kb_top_y0           # Joro top plate front edge (plan)
 kb_ty1 = kb_ty0 + kb_top_len * math.cos(theta)
+kb_jx0 = kb_x0 + KB_CLR              # Joro left / right (plan)
+kb_jx1 = kb_jx0 + KB_W
+kb_tb = kb_fy + kb_plan_d            # Joro top-back edge (plan): its rearmost point
 kb_end = kb_fy + kb_plan_d + (max(KB_CLR_B, KB_BACK_PROTRUSION + 0.5 + (1.0 if SVC else 0.0))
                               if KB_BACK_PROTRUSION > 0 else KB_CLR_B)   # bay back, clears knobs on the back
 bw1 = kb_end + BACK_WALL             # back face of the keyboard back wall
@@ -281,7 +297,11 @@ Y_COVER_R = 84.0                     # between the boss rows y=60 and y=108
 y_rz_boss = bw1 + BOSS_R - 0.2       # rear-zone bosses hug the keyboard back wall
 bosses = []
 MAG_POS, PIN_POS, HOOK_X, SNAP_X = [], [], [], []
-if LID:
+if ONE_PIECE:                        # one part: nothing to join
+    seam_boss_y = None
+    SEAM_LUG_X = []
+    bulkheads = []
+elif LID:
     # no screws, no magnets: 2 snap clips at the front, 4 hooks along the back edge, 4 alignment pins
     seam_boss_y = None
     PIN_POS = [(x, y) for x in (62.0, W - 62.0) for y in (30.0, cf - 12.0)]
@@ -338,6 +358,12 @@ def tp_bottom(y):
 # snap clips: the arm (and the free space above it) must stay under the panel at the front edge
 snap_l = min(SNAP_L, z_in_top(WALL) - 1.4 - COVER_T) if LID else SNAP_L
 
+# one-piece: Joro opening (front edge = the divider wall, the Joro's datum) and push-out holes in the floor,
+# between the support rails: (x centre, y centre) of each stadium, long axis along y
+kb_open_box = (kb_jx0 - KB_GAP, kb_y0, kb_jx1 + KB_GAP, kb_tb + KB_GAP)
+push_holes = [(kb_jx0 + 252.0, kb_fy + KB_D * math.cos(pk) / 2), (tp_gx0 + 113.0, (tp_gy0 + tp_gy1) / 2)] \
+    if ONE_PIECE else []
+
 
 def summary():
     rows = [
@@ -356,10 +382,13 @@ def summary():
         ("key cap proud of the deck", f"{KEYCAP_H - KB_SKIN:.2f} (pressed: {KEYCAP_H - KB_SKIN - KEY_TRAVEL:.2f})"),
         ("profile", PROFILE + ("" if MEASURED else "  (measurements NOT confirmed: estimates)")),
         ("seam style", SEAM_STYLE if SPLIT else "one piece"),
-        ("bosses / M3 screws", f"{len(bosses)}"),
+        ("bosses / M3 screws", f"{len(bosses)}" if not SVC else "none"),
     ]
     if LID:
         rows.insert(-3, ("snap arm T x W x L", f"{SNAP_T} x {SNAP_W} x {snap_l:.2f}"))
+    if ONE_PIECE:
+        rows.insert(-3, ("Joro top below the deck", f"{KB_SKIN:.2f}; opening gap {KB_GAP} (front {KB_CLR_F} + lean)"))
+        rows.insert(-3, ("divider between the openings", f"{kb_y0 - (tp_gy1 + TP_CLR):.2f}"))
     return "\n".join(f"  {k:32s} {v}" for k, v in rows)
 
 

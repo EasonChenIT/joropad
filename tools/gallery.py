@@ -12,7 +12,7 @@ import params as P
 import deck as Dk
 from render import render
 
-OUT = os.path.join(HERE, "..", "docs", "gallery")
+OUT = os.path.join(HERE, "..", "docs", "gallery" if P.ONE_PIECE else "gallery_" + P.PROFILE)
 SITE = os.path.join(HERE, "..", "site")
 os.makedirs(OUT, exist_ok=True)
 
@@ -37,6 +37,14 @@ def hinge():
 
 
 def jobs():
+    return jobs_dock() if P.ONE_PIECE else jobs_lid()
+
+
+def drawings():
+    return drawings_dock() if P.ONE_PIECE else drawings_lid()
+
+
+def jobs_lid():
     top, tray, kb, caps, tp = parts()
     dev = [(kb, KB), (caps, CAPS), (tp, TP)]
     J = {}
@@ -192,7 +200,7 @@ const { chromium } = require('playwright');
     os.remove(svg_path)
 
 
-def drawings():
+def drawings_lid():
     S = 4.0
     f = lambda v: f"{v:.1f}"
     # lid sheet: top view (plan), front view, right side view
@@ -255,13 +263,190 @@ def drawings():
     sheet("D2_tray_drawing", "部件图 2　底盘（MJF PA12，1 件）", views, [tray_dims], int(ox + tw + 300), int(oy + th + 160))
 
 
+
+# ---------------------------------------------------------------- one-piece dock (service profile)
+def jobs_dock():
+    top, _, kb, caps, tp = parts()
+    dev = [(kb, KB), (caps, CAPS), (tp, TP)]
+    lift = lambda sh, dz: Pos(0, 0, dz) * sh
+    J = {}
+    # ---------------- with the devices
+    J["01_front_left"] = lambda: render([(top, BLACK)] + dev, png("01_front_left"),
+                                        dict(pos=(cx - 260, -300, 260), target=(cx, cy - 20, 0), fov=30))
+    J["02_front_low"] = lambda: render([(top, BLACK)] + dev, png("02_front_low"),
+                                       dict(pos=(cx + 60, -420, 70), target=(cx, cy, 5), fov=30))
+    J["03_rear_right"] = lambda: render([(top, BLACK)] + dev, png("03_rear_right"),
+                                        dict(pos=(P.W + 260, P.D + 300, 230), target=(cx, cy, 0), fov=30))
+    J["04_left_side"] = lambda: render([(top, GREY, 1, True)] + dev, png("04_left_side"),
+                                       dict(pos=(-500, cy, 10), target=(0, cy, 10), ortho=34, up=(0, 0, 1)), size=(2400, 320))
+    J["05_top_plan"] = lambda: render([(top, BLACK)] + dev, png("05_top_plan"),
+                                      dict(pos=(cx, cy, 600), target=(cx, cy, 0), ortho=270, up=(0, 1, 0)))
+    J["06_bottom"] = lambda: render([(top, GREY, 1, True), (kb, KB), (tp, TP)], png("06_bottom"),
+                                    dict(pos=(cx - 260, -320, -200), target=(cx, cy, 5), fov=30))
+    J["07_drop_in"] = lambda: render([(top, GREY, 1, True), (lift(kb, 45), KB), (lift(caps, 45), CAPS),
+                                      (lift(tp, 30), TP)], png("07_drop_in"),
+                                     dict(pos=(cx - 300, -330, 330), target=(cx, cy, 25), fov=30))
+    J["08_push_out"] = lambda: render([(top, GREY, 1, True), (lift(kb, 9), KB), (lift(caps, 9), CAPS), (lift(tp, 7), TP)],
+                                      png("08_push_out"), dict(pos=(cx - 260, -300, 200), target=(cx, cy - 10, 5), fov=30))
+    # ---------------- the dock on its own
+    J["09_dock_empty"] = lambda: render([(top, GREY, 1, True)], png("09_dock_empty"),
+                                        dict(pos=(cx - 220, -260, 300), target=(cx, cy, 0), fov=30))
+    J["10_dock_plan"] = lambda: render([(top, GREY, 1, True)], png("10_dock_plan"),
+                                       dict(pos=(cx, cy, 600), target=(cx, cy, 0), ortho=270, up=(0, 1, 0)))
+    J["11_dock_underside"] = lambda: render([(top, GREY, 1, True)], png("11_dock_underside"),
+                                            dict(pos=(cx + 150, -250, -330), target=(cx, cy, 5), fov=30))
+    J["12_dock_underside_plan"] = lambda: render([(top, GREY, 1, True)], png("12_dock_underside_plan"),
+                                                 dict(pos=(cx, cy, -600), target=(cx, cy, 0), ortho=270, up=(0, 1, 0)))
+    J["13_dock_black"] = lambda: render([(top, BLACK, 1, True)], png("13_dock_black"),
+                                        dict(pos=(cx + 240, -250, 260), target=(cx, cy, 0), fov=30))
+
+    # ---------------- details
+    def kb_springs():
+        c = Dk.box(-1, 70, P.kb_y0 - 3, P.D + 1, -1, 30)
+        render([(top & c, GREY, 1, True)] + [(h & c, SPR) for h in Dk.springs_only()], png("14_kb_springs"),
+               dict(pos=(95, P.kb_y0 + 40, 60), target=(4, P.kb_y0 + 60, 9), fov=32))
+    J["14_kb_springs"] = kb_springs
+
+    def tp_springs():
+        c = Dk.box(P.tp_gx0 - 15, P.tp_gx0 + 75, -1, P.cf + 6, -1, 30)
+        render([(top & c, GREY, 1, True)] + [(h & c, SPR) for h in Dk.springs_only()], png("15_tp_springs"),
+               dict(pos=(P.tp_gx0 + 95, 95, 70), target=(P.tp_gx0 + 5, 30, 6), fov=32))
+    J["15_tp_springs"] = tp_springs
+
+    def lip_section():
+        y = P.kb_fy + 20.0
+        c = Dk.box(-1, 30, y, P.D + 1, -1, 30)
+        render([(top & c, GREY, 1, True), (kb & c, KB), (caps & c, CAPS)] + [(h & c, SPR) for h in Dk.springs_only()],
+               png("16_lip_section"), dict(pos=(12, y - 200, 10), target=(12, y, 10), ortho=26, up=(0, 0, 1)),
+               size=(1200, 900))
+    J["16_lip_section"] = lip_section
+
+    def back_section():
+        x = 80.0
+        c = Dk.box(x, P.W + 1, P.D - 26, P.D + 1, -1, 30)
+        render([(top & c, GREY, 1, True), (kb & c, KB), (caps & c, CAPS)] + [(h & c, SPR) for h in Dk.springs_only()],
+               png("17_back_section"), dict(pos=(x - 200, P.D - 11, 10), target=(x, P.D - 11, 10), ortho=26,
+                                           up=(0, 0, 1)), size=(1200, 900))
+    J["17_back_section"] = back_section
+
+    def hole_section():
+        x, y = P.push_holes[1]
+        c = Dk.box(x, P.W + 1, -1, P.cf + 8, -5, 30)
+        render([(top & c, GREY, 1, True), (tp & c, TP)], png("18_hole_section"),
+               dict(pos=(x - 300, y, 6), target=(x, y, 6), ortho=30, up=(0, 0, 1)), size=(2000, 500))
+    J["18_hole_section"] = hole_section
+
+    def palm_section():
+        y = 50.0
+        c = Dk.box(-1, P.tp_gx0 + 25, y, P.D + 1, -1, 30)
+        render([(top & c, GREY, 1, True), (tp & c, TP)], png("19_palm_section"),
+               dict(pos=(45, y - 300, 4), target=(45, y, 6), ortho=24, up=(0, 0, 1)), size=(2000, 450))
+    J["19_palm_section"] = palm_section
+
+    J["20_key_corner"] = lambda: render([(top, GREY, 1, True), (kb, KB), (caps, "#55575d")], png("20_key_corner"),
+                                        dict(pos=(P.kb_jx0 + 70, P.kb_y0 - 90, 95), target=(P.kb_jx0 + 10, P.kb_y0 + 15,
+                                             P.top_z(P.kb_y0)), fov=30))
+    J["21_trackpad_corner"] = lambda: render([(top, BLACK, 1, True), (tp, TP)], png("21_trackpad_corner"),
+                                             dict(pos=(P.tp_gx0 + 45, P.tp_gy0 - 35, 55),
+                                                  target=(P.tp_gx0 + 6, P.tp_gy0 + 8, P.top_z(P.tp_gy0)), fov=30))
+
+    def long_section():
+        xc = P.W / 2 + 0.6
+        c = Dk.box(-10, xc, -10, P.D + 10, -10, 60)
+        render([(top & c, GREY, 1, True), (kb & c, KB), (caps & c, CAPS), (tp & c, TP)],
+               png("22_long_section"), dict(pos=(xc + 500, P.D / 2, 10), target=(xc, P.D / 2, 10), ortho=30,
+                                           up=(0, 0, 1)), size=(2400, 300))
+    J["22_long_section"] = long_section
+
+    def cross_section():
+        yc = P.kb_fy + 20.0
+        c = Dk.box(-10, P.W + 10, yc, P.D + 10, -10, 60)
+        render([(top & c, GREY, 1, True), (kb & c, KB), (caps & c, CAPS)] + [(h & c, SPR) for h in Dk.springs_only()],
+               png("23_cross_section"), dict(pos=(P.W / 2, yc - 500, 10), target=(P.W / 2, yc, 10), ortho=34,
+                                            up=(0, 0, 1)), size=(2400, 330))
+    J["23_cross_section"] = cross_section
+
+    # ---------------- ortho views for the dimensioned drawings
+    S = 4.0
+    def ortho(name, shapes, pos, tgt, up, w_mm, h_mm):
+        render(shapes, png(name), dict(pos=pos, target=tgt, ortho=h_mm, up=up), size=(int(w_mm * S), int(h_mm * S)))
+    J["v_dock_top"] = lambda: ortho("v_dock_top", [(top, GREY, 1, True)], (cx, cy, 600), (cx, cy, 0), (0, 1, 0), P.W + 20, P.D + 20)
+    J["v_dock_bottom"] = lambda: ortho("v_dock_bottom", [(top, GREY, 1, True)], (cx, cy, -600), (cx, cy, 0), (0, 1, 0),
+                                       P.W + 20, P.D + 20)
+    J["v_dock_front"] = lambda: ortho("v_dock_front", [(top, GREY, 1, True)], (cx, -600, P.H / 2), (cx, 0, P.H / 2),
+                                      (0, 0, 1), P.W + 20, 40)
+    J["v_dock_side"] = lambda: ortho("v_dock_side", [(top, GREY, 1, True)], (P.W + 600, cy, P.H / 2), (P.W, cy, P.H / 2),
+                                     (0, 0, 1), P.D + 20, 40)   # +y (back) on the right
+    return J
+
+
+def drawings_dock():
+    S = 4.0
+    f = lambda v: f"{v:.1f}"
+    tw, th = (P.W + 20) * S, (P.D + 20) * S
+    ox, oy = 60, 90
+    X = lambda x: ox + tw / 2 + (x - P.W / 2) * S          # top view
+    Y = lambda y: oy + th / 2 - (y - P.D / 2) * S
+    fy0 = oy + th + 90                                      # front view
+    FZ = lambda z: fy0 + 40 * S / 2 - (z - P.H / 2) * S
+    side_w, side_h = (P.D + 20) * S, 40 * S                 # right side view: +y (back) on the right
+    sx0, sy0 = ox + (tw - side_w) / 2, fy0 + 40 * S + 90
+    SY = lambda y: sx0 + side_w / 2 + (y - P.D / 2) * S
+    SZ = lambda z: sy0 + side_h / 2 - (z - P.H / 2) * S
+    to = (P.tp_gx0 - P.TP_CLR, P.tp_gy0 - P.TP_CLR, P.tp_gx1 + P.TP_CLR, P.tp_gy1 + P.TP_CLR)
+    ko = P.kb_open_box
+
+    def dims(s):
+        s.dim(X(0), Y(P.D) - 30, X(P.W), Y(P.D) - 30, f"总宽 {f(P.W)}", side=-1)
+        s.dim(X(P.W) + 40, Y(P.D), X(P.W) + 40, Y(0), f"总深 {f(P.D)}", side=-1, off=60)
+        s.dim(X(ko[0]), Y(ko[3]) + 40, X(ko[2]), Y(ko[3]) + 40, f"键盘开口 {f(ko[2] - ko[0])}", side=1)
+        s.dim(X(ko[0]) + 40, Y(ko[3]), X(ko[0]) + 40, Y(ko[1]), f"{f(ko[3] - ko[1])}", side=1, off=24)
+        s.dim(X(to[0]), Y(to[1]) + 34, X(to[2]), Y(to[1]) + 34, f"触控板开口 {f(to[2] - to[0])}", side=1)
+        s.dim(X(to[2]) + 30, Y(to[3]), X(to[2]) + 30, Y(to[1]), f"{f(to[3] - to[1])}", side=-1, off=24)
+        s.dim(X(to[0]) - 30, Y(0), X(to[0]) - 30, Y(to[1]), f"{f(to[1])}", side=1, off=18)
+        s.dim(X(to[2]) + 60, Y(ko[1]), X(to[2]) + 60, Y(to[3]), f"隔断 {f(ko[1] - to[3])}", side=-1, off=34)
+        s.dim(X(P.W) + 60, FZ(0), X(P.W) + 60, FZ(P.H_BACK), "", side=-1)
+        s.text(X(P.W) + 80, FZ(P.H_BACK / 2) + 6, f"后端高 {f(P.H_BACK)}", 17, "#c0392b", weight="bold")
+        s.dim(SY(0) - 40, SZ(0), SY(0) - 40, SZ(P.H_FRONT), "", side=1)
+        s.text(SY(0) - 60, SZ(P.H_FRONT / 2) + 6, f"前端高 {f(P.H_FRONT)}", 17, "#c0392b", anchor="end", weight="bold")
+        s.dim(SY(P.D) + 40, SZ(0), SY(P.D) + 40, SZ(P.H_BACK), "", side=-1)
+        s.text(SY(P.D) + 60, SZ(P.H_BACK / 2) + 6, f"后端高 {f(P.H_BACK)}", 17, "#c0392b", weight="bold")
+        s.text(SY(P.D / 2), SZ(P.H_BACK) - 22, f"顶面前低后高，坡度 {math.degrees(P.theta):.2f}°（每 100 mm 升高 "
+                                              f"{100 * P.tan_th:.1f} mm）", 16, "#c0392b", anchor="middle")
+        s.text(SY(0), SZ(0) + 34, "← 前（手腕）", 15)
+        s.text(SY(P.D), SZ(0) + 34, "后（键盘）→", 15, anchor="end")
+        s.text(X(0), sy0 + side_h + 50, f"键盘铝面比顶面低 {P.KB_SKIN}，开口左右和后面各留 {P.KB_GAP} 缝，前面贴着隔断；"
+                                        f"触控板玻璃低 {P.TP_DROP}，四周 {P.TP_CLR} 缝。", 15)
+    views = [(png("v_dock_top"), ox, oy, tw, th, "俯视图（顶面朝上）"),
+             (png("v_dock_front"), ox, fy0, tw, 40 * S, "主视图（从前面看）"),
+             (png("v_dock_side"), sx0, sy0, side_w, side_h, "右视图（从右边看）：楔形")]
+    sheet("D1_dock_drawing", "部件图 1　主板（一整件，MJF PA12）", views, [dims], int(ox + tw + 300), int(sy0 + side_h + 90))
+
+    # bottom view: seen from below, so left and right swap
+    XB = lambda x: ox + tw / 2 - (x - P.W / 2) * S
+    w, l = P.PUSH_HOLE
+
+    def bottom_dims(s):
+        s.dim(XB(P.W), Y(P.D) - 30, XB(0), Y(P.D) - 30, f"总宽 {f(P.W)}", side=-1)
+        for (hx, hy), name in zip(P.push_holes, ("键盘取出孔", "触控板取出孔")):
+            s.text(XB(hx), Y(hy + l / 2) - 14, f"{name} {f(w)} × {f(l)}", 16, "#c0392b", anchor="middle", weight="bold")
+            s.dim(XB(0), Y(hy) + 0, XB(hx), Y(hy), f"{f(hx)}", side=1, size=15)
+            s.dim(XB(hx) - w * S / 2 - 20, Y(0), XB(hx) - w * S / 2 - 20, Y(hy), f"{f(hy)}", side=1, size=15, off=10)
+        s.text(XB(P.W - 40), Y(60), "掌托下面是敞开的加强筋", 16, anchor="middle")
+        s.text(XB(40), Y(60), "（打印时不能有封闭空腔）", 16, anchor="middle")
+        s.text(X(0), Y(0) + 70, "孔的位置从键盘那一侧（翻过来以后在右手边）量起：数字是到主板左边缘（正放时的左边）的距离。", 15)
+    views = [(png("v_dock_bottom"), ox, oy, tw, th, "仰视图（翻过来看底面，左右和正放时相反）")]
+    sheet("D2_dock_bottom", "部件图 2　主板底面：两个取出孔", views, [bottom_dims], int(ox + tw + 300), int(oy + th + 120))
+
 def models():
     """site/models.json for the interactive page: each mesh as base64 float32 xyz triples (3 per triangle)."""
     import struct, tempfile
     top, tray, kb, caps, tp = parts()
     out = {}
+    meshes = ([("dock", top)] if P.ONE_PIECE else [("lid", top), ("tray", tray)]) + [("keyboard", kb.fuse(caps)),
+                                                                                    ("trackpad", tp)]
     with tempfile.TemporaryDirectory() as tmp:
-        for name, shp in (("lid", top), ("tray", tray), ("keyboard", kb.fuse(caps)), ("trackpad", tp)):
+        for name, shp in meshes:
             f = os.path.join(tmp, name + ".stl")
             export_stl(shp, f, tolerance=0.05, angular_tolerance=0.3)
             d = open(f, "rb").read()
@@ -269,7 +454,7 @@ def models():
             pos = b"".join(d[84 + i * 50 + 12:84 + i * 50 + 48] for i in range(n))
             out[name] = base64.b64encode(pos).decode()
     out["meta"] = dict(W=P.W, D=P.D, H=P.H, h_front=P.H_FRONT, h_back=P.H_BACK, cover_t=P.COVER_T, tp_drop=P.TP_DROP,
-                       measured=P.MEASURED)
+                       measured=P.MEASURED, one_piece=P.ONE_PIECE)
     os.makedirs(SITE, exist_ok=True)
     open(os.path.join(SITE, "models.json"), "w").write(json.dumps(out))
 
@@ -284,9 +469,11 @@ if __name__ == "__main__":
         fn()
     if not want or "drawings" in want:
         drawings()
-    if not want or "models" in want:
+    if P.ONE_PIECE and (not want or "models" in want):   # the interactive page shows the service design
         models()
     import glob, shutil                                   # the page's image folder is a copy of docs/gallery
-    os.makedirs(os.path.join(SITE, "img"), exist_ok=True)
-    for f in glob.glob(os.path.join(OUT, "[0-9D]*.png")):
-        shutil.copy(f, os.path.join(SITE, "img"))
+    if P.ONE_PIECE:
+        shutil.rmtree(os.path.join(SITE, "img"), ignore_errors=True)
+        os.makedirs(os.path.join(SITE, "img"), exist_ok=True)
+        for f in glob.glob(os.path.join(OUT, "[0-9D]*.png")):
+            shutil.copy(f, os.path.join(SITE, "img"))

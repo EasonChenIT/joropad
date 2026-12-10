@@ -1,76 +1,77 @@
 == layout
-  deck W x D                       306.8 x 244.2
-  deck height front / back         12.00 / 19.86  (slope 1.84 deg)
-  Joro own wedge / tilt on desk    4.60 / 2.75 deg
-  Joro plan depth (tilted)         112.66  (footprint 112.0)
-  Joro bottom front / back z       7.38 / 2.00
-  trackpad own wedge / tilt        2.99 / 1.14 deg, glass plan depth 115.00
-  trackpad bottom front / back z   6.95 / 4.65
-  channel width                    0.00
-  seam rib centre ys / bay         124.20 / 125.70..241.46
+  deck W x D                       306.8 x 248.5
+  deck height front / back         12.00 / 18.53  (slope 1.50 deg)
+  Joro own wedge / tilt on desk    4.60 / 3.10 deg
+  Joro plan depth (tilted)         112.73  (footprint 112.0)
+  Joro bottom front / back z       7.65 / 1.60
+  trackpad own wedge / tilt        2.99 / 1.49 deg, glass plan depth 115.02
+  trackpad bottom front / back z   6.92 / 3.94
+  channel width                    4.30
+  seam rib centre ys / bay         128.52 / 130.02..245.84
   rear zone (bay -> outside)       2.70
-  key cap proud of the deck        2.30 (pressed: 0.70)
-  snap arm T x W x L               1.1 x 12.0 x 7.58
+  key cap proud of the deck        3.20 (pressed: 1.60)
+  Joro top below the deck          0.30; opening gap 0.8 (front 0.1 + lean)
+  divider between the openings     10.00
   profile                          service  (measurements NOT confirmed: estimates)
   seam style                       one piece
-  bosses / M3 screws               4
+  bosses / M3 screws               none
 == measurements
   FAIL measurements.json confirmed (real caliper readings, not estimates)  -> order files are blocked until this passes
 == solids
-  ok   top case: valid single solid, 130.4 cm3
-  ok   tray: valid single solid, 123.2 cm3
+  ok   dock: valid single solid, 222.0 cm3
+  info one printed part: nothing to join, no screws, clips or glue
+  ok   dock: no sealed cavities (trapped powder): 0 found
 == device fit (interference volume, mm3)
-  ok   Joro body vs top case: 72.40 (all of it is spring preload: 72.40)
-  ok   Joro body vs tray: 0.00
-  ok   key caps vs top case: 0.00
-  ok   trackpad vs tray: 0.00
-  ok   trackpad vs top case: 119.93 (all of it is crush-rib / spring preload: 119.93)
+  ok   Joro body vs dock: 87.71 (all of it is spring preload: 87.71)
+  ok   key caps vs dock: 0.00
+  ok   trackpad vs dock: 93.14 (all of it is crush-rib / spring preload: 93.14)
 == clearances (mm)
-  ok   Joro bottom -> rails: 0.400 (gap 0.4)
+  ok   Joro bottom -> rails: 0.000 (gap 0.0)
   ok   trackpad bottom -> rails: 0.000 (pad 0.0)
   ok   glass below the deck top at its front edge: 0.300 (target 0.3)
   ok   glass below the deck top at its back edge: 0.300 (target 0.3)
-  ok   Joro top plate against the panel underside at its front edge: gap -0.000
-  ok   Joro top plate against the panel underside at its back edge: gap -0.000
-  ok   key caps -> opening edge: 0.800
-  ok   key cap still 0.70 proud of the deck when pressed (cap 3.5, panel 1.2, travel 1.6); needs >= 0.3
-  ok   deck height at the back edge: 19.86 (<= 20)
-  ok   wedge: front edge 12.00 (wrist rest, >= 10), back 19.86, slope 1.84 deg
-== lid on tray: printed snap clips + back hooks (no screws, magnets, foam or glue)
-  ok   lid vs tray interference when closed: 0.00 mm3
-  ok   2 front snap clips, 4 back hooks, 4 alignment pins
-  ok   snap arm strain while closing: 2.9% (arm 1.1 x 12.0 x 7.6; PA12 limit for repeated use ~3%)
-  ok   panel above the snap clip at x 40: 1.51 thick (>= 1.5)
-  ok   panel above the snap clip at x 267: 1.51 thick (>= 1.5)
-  ok   lid (with the Joro and trackpad inside) swings open about the back edge without hitting the tray: 1deg 0.0, 3deg 0.0, 6deg 0.0, 10deg 0.0, 15deg 0.0, 20deg 0.0, 30deg 0.0, 45deg 0.0, 60deg 0.0, 80deg 0.0 mm3
+  ok   Joro top plate below the deck top at its front edge: 0.300 (target 0.3)
+  ok   Joro top plate below the deck top at its back edge: 0.300 (target 0.3)
+  ok   Joro -> opening edges (visible gap): 0.435 at the front datum, 0.8 at the sides / back
+  ok   trackpad -> opening edges (visible gap): 0.468
+  ok   key cap still 1.60 proud of the deck when pressed (cap 3.5, panel 0.3, travel 1.6); needs >= 0.3
+  ok   deck height at the back edge: 18.53 (<= 20)
+  ok   wedge: front edge 12.00 (wrist rest, >= 10), back 18.53, slope 1.50 deg
+== one-piece dock: devices drop in from the top, push out from below
+  ok   Joro lifts straight out past the lips: +1 0.00, +3 0.00, +6 0.00, +10 0.00, +20 0.00 mm3
+  ok   trackpad lifts straight out past the lips: +1 0.00, +3 0.00, +6 0.00, +10 0.00, +20 0.00 mm3
+  ok   Joro push-out hole 20 x 50 at (256, 186): clear up to the device (3.8 above the desk), finger reaches it
+  ok   trackpad push-out hole 20 x 50 at (186, 62): clear up to the device (5.0 above the desk), finger reaches it
 == printed spring fingers (opposing pairs centre each device; nothing to buy)
-  ok   Joro spring at (2, 140): preload 1.00 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower)
-  ok   Joro spring at (304, 140): preload 1.00 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower)
-  ok   Joro spring at (2, 200): preload 1.00 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower)
-  ok   Joro spring at (304, 200): preload 1.00 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower)
-  ok   Joro spring at (74, 242): preload 0.99 mm, travel 3.3 mm (absorbs 1.0 wider / 2.4 narrower)
-  ok   Joro spring at (147, 242): preload 0.99 mm, travel 3.3 mm (absorbs 1.0 wider / 2.4 narrower)
-  ok   Joro spring at (221, 242): preload 0.99 mm, travel 3.3 mm (absorbs 1.0 wider / 2.4 narrower)
-  ok   trackpad spring at (71, 28): preload 1.00 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower)
-  ok   trackpad spring at (235, 28): preload 1.00 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower)
-  ok   trackpad spring at (71, 83): preload 1.00 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower)
-  ok   trackpad spring at (235, 83): preload 1.00 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower)
-  ok   trackpad spring at (102, 2): preload 0.99 mm, travel 2.2 mm (absorbs 1.0 wider / 1.2 narrower)
-  ok   trackpad spring at (102, 121): preload 0.99 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower)
-  ok   trackpad spring at (192, 2): preload 0.99 mm, travel 2.2 mm (absorbs 1.0 wider / 1.2 narrower)
-  ok   trackpad spring at (192, 121): preload 0.99 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower)
+  ok   Joro spring at (2, 144): preload 1.00 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower), 5.2 tall, lead-in on top
+  ok   Joro spring at (304, 144): preload 1.00 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower), 5.2 tall, lead-in on top
+  ok   Joro spring at (2, 204): preload 1.00 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower), 5.2 tall, lead-in on top
+  ok   Joro spring at (304, 204): preload 1.00 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower), 5.2 tall, lead-in on top
+  ok   Joro spring at (74, 246): preload 0.99 mm, travel 3.4 mm (absorbs 1.0 wider / 2.4 narrower), 7.4 tall, lead-in on top
+  ok   Joro spring at (147, 246): preload 0.99 mm, travel 3.4 mm (absorbs 1.0 wider / 2.4 narrower), 7.4 tall, lead-in on top
+  ok   Joro spring at (221, 246): preload 0.99 mm, travel 3.4 mm (absorbs 1.0 wider / 2.4 narrower), 7.4 tall, lead-in on top
+  ok   trackpad spring at (71, 28): preload 1.00 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower), 4.3 tall, lead-in on top
+  ok   trackpad spring at (235, 28): preload 1.00 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower), 4.3 tall, lead-in on top
+  ok   trackpad spring at (71, 84): preload 1.00 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower), 7.1 tall, lead-in on top
+  ok   trackpad spring at (235, 84): preload 1.00 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower), 7.1 tall, lead-in on top
+  ok   trackpad spring at (102, 2): preload 1.00 mm, travel 2.2 mm (absorbs 1.0 wider / 1.2 narrower), 2.9 tall, lead-in on top
+  ok   trackpad spring at (102, 122): preload 0.99 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower), 2.9 tall, lead-in on top
+  ok   trackpad spring at (192, 2): preload 1.00 mm, travel 2.2 mm (absorbs 1.0 wider / 1.2 narrower), 2.9 tall, lead-in on top
+  ok   trackpad spring at (192, 122): preload 0.99 mm, travel 2.0 mm (absorbs 1.0 wider / 1.0 narrower), 2.9 tall, lead-in on top
+  ok   trackpad springs left / right balanced: 11.4 / 11.4 mm of finger, settles 0.00 mm off centre (<= 0.1)
+  ok   trackpad springs front / back balanced: 5.9 / 5.9 mm of finger, settles 0.00 mm off centre (<= 0.1)
+  ok   Joro springs left / right balanced: 10.3 / 10.3 mm of finger, settles 0.00 mm off centre (<= 0.1)
   ok   spring strain at preload + 0.8 mm tolerance: 1.9% (PA12 limit ~3%)
-  info charging ports removed: open the lid, take the Joro and the trackpad out to charge
+  info charging ports removed: take the Joro and the trackpad out to charge
 == one-piece parts vs bureau build volume 370 x 276 x 360
-  ok   top case: 306.8 x 244.2 x 18.2 fits (5 mm margin, any orientation)
-  ok   tray: 306.8 x 244.2 x 9.2 fits (5 mm margin, any orientation)
+  ok   dock: 306.8 x 248.5 x 18.5 fits (5 mm margin, any orientation)
 == bureau tolerance budget (worst case +/-0.4% of length, JLC3DP MJF spec)
-  ok   key caps -> opening edge: 0.80 nominal, 0.22 worst case (needs >= 0.15)
+  ok   Joro -> opening edge, sides: 0.80 nominal, 0.20 worst case (needs >= 0.15)
+  ok   Joro -> opening, front + back together: 0.90 nominal, 0.45 worst case (needs >= 0.15)
   ok   trackpad -> opening edge: 0.50 nominal, 0.18 worst case (needs >= 0.10)
   ok   Joro -> bay wall: 2.00 nominal, 1.40 worst case (needs >= 0.20; springs fill it)
   ok   trackpad -> pocket wall: 2.00 nominal, 1.67 worst case (springs fill it)
-  info tray position does not affect any visible gap: both devices are centred by the lid itself
 == mass
-  info solid MJF PA12 256 g (top 132 g + cover 124 g); with devices (374 + 230 g) about 0.86 kg
+  info solid MJF PA12 224 g (224 g); with devices (374 + 230 g) about 0.83 kg
 
 FAILED: measurements.json confirmed (real caliper readings, not estimates)  -> order files are blocked until this passes

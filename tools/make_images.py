@@ -10,7 +10,7 @@ import split as S
 from render import render
 
 IMG = os.path.join(HERE, "..", "docs", "img")
-PFX = "svc_" if P.SVC else ""          # service-profile images get their own names
+PFX = {"service": "svc_", "lid": "lid_"}.get(P.PROFILE, "")   # each bureau design gets its own image names
 os.makedirs(IMG, exist_ok=True)
 CASE, COVER, KB, CAPS, TP, SOCK = "#c9ccd1", "#8fa9c2", "#2f3033", "#4a4b50", "#efefef", "#d08030"
 TILE_COLS = ["#d98c8c", "#8cc28c", "#8c9fd9", "#d9c78c"]
@@ -29,6 +29,10 @@ def main(which=None):
 
     def exploded():
         lift = lambda s, dz: Pos(0, 0, dz) * s
+        if P.ONE_PIECE:                                       # devices dropping into the dock
+            render([(top, CASE), (lift(kb, 40), KB), (lift(caps, 40), CAPS), (lift(tp, 28), TP)],
+                   os.path.join(IMG, PFX + "exploded.png"), dict(pos=(cx - 300, -330, 330), target=(cx, cy, 25), fov=30))
+            return
         render([(lift(top, 70), CASE), (lift(kb, 35), KB), (lift(caps, 35), CAPS), (lift(tp, 35), TP)]
                + [(lift(b, 35), SOCK) for b in socks] + [(cov, COVER)],
                os.path.join(IMG, PFX + "exploded.png"), dict(pos=(cx + 330, cy - 420, -120), target=(cx, cy, 40), fov=30))
@@ -41,7 +45,8 @@ def main(which=None):
     def section():
         xc = P.W / 2 + 0.6                                     # through the centre rails
         half = Dk.box(-10, xc, -10, P.D + 10, -10, 60)
-        parts = [(top & half, CASE), (cov & half, COVER), (kb & half, KB), (caps & half, CAPS), (tp & half, TP)]
+        parts = [(top & half, CASE), (cov & half if cov is not None else None, COVER), (kb & half, KB),
+                 (caps & half, CAPS), (tp & half, TP)]
         render(parts, os.path.join(IMG, PFX + "section.png"),
                dict(pos=(xc + 500, P.D / 2, 10), target=(xc, P.D / 2, 10), ortho=34, up=(0, 0, 1)), size=(2400, 300))
     jobs["section"] = section
@@ -61,7 +66,8 @@ def main(which=None):
                dict(pos=(cx, cy, -600), target=(cx, cy, 0), ortho=290, up=(0, 1, 0)))
         render([(cov, COVER)], os.path.join(IMG, PFX + "cover_inside.png"),
                dict(pos=(cx - 160, cy - 420, 300), target=(cx, cy, 0), fov=30))
-    jobs["cover"] = cover_views
+    if cov is not None:
+        jobs["cover"] = cover_views
 
     def lid_open():
         from build123d import Axis
@@ -81,9 +87,16 @@ def main(which=None):
         cut_ = Dk.box(sx - 0.1, sx + 30, -2, 30, -1, 25)
         render([(top & cut_, CASE), (cov & cut_, COVER)], os.path.join(IMG, PFX + "snap.png"),
                dict(pos=(sx - 120, 12, 10), target=(sx, 8, 8), ortho=26, up=(0, 0, 1)), size=(1200, 900))
+    def dock_views():
+        render([(top, CASE)], os.path.join(IMG, PFX + "empty.png"), dict(pos=(cx - 220, -260, 300), target=(cx, cy, 0), fov=30))
+        c = Dk.box(-1, 70, P.kb_y0 - 3, P.D + 1, -1, 30)
+        render([(top & c, CASE)] + [(h & c, "#d08030") for h in Dk.springs_only()], os.path.join(IMG, PFX + "springs.png"),
+               dict(pos=(95, P.kb_y0 + 40, 60), target=(4, P.kb_y0 + 60, 9), fov=32))
     if P.LID:
         jobs["lid"] = lid_open
         jobs["details"] = details
+    if P.ONE_PIECE:
+        jobs["dock"] = dock_views
 
     def fits():
         kl, kr = Dk.fit_keyboard()

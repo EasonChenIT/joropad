@@ -1,8 +1,10 @@
 """Build everything and write the deliverables to ../out.
 
-service profile (default; one-piece parts for JLC3DP MJF):
+service profile (default; ONE printed part, the open dock, for JLC3DP MJF):
   python build.py             # order files -> ../out/service   (refused until measurements.json is confirmed)
   python build.py --preview   # same geometry from the estimates -> ../out/service_preview (never order these)
+lid profile (previous design: lift-off lid + tray, two parts):
+  DECK_PROFILE=lid python build.py [--preview]     # -> ../out/lid[_preview]
 fdm profile (v9 tiles for a 256 mm home printer):
   DECK_PROFILE=fdm python build.py [--no-step]
 """
@@ -62,21 +64,41 @@ def labelled(shape, label, color):
     return shape
 
 
-ORDER_NOTE = """Joro + Magic Trackpad 主板 - 打印订单说明 / Order notes
+HEAD = """Joro + Magic Trackpad 主板 - 打印订单说明 / Order notes
 ==========================================================
-文件 Files: top_case.stl (上壳 top lid), bottom_cover.stl (底盘 bottom tray)
-单位 mm，按 1:1 打印，不要缩放 / Units mm, print 1:1, do not scale.
-工艺/材料 Process: MJF 尼龙 PA12 (HP) / MJF PA12 nylon. 染黑或本色灰 / Dyed black, or natural grey.
-数量 Qty: 各 1 件 / 1 of each.
-不需要螺纹嵌件、铜螺母、攻牙（设计里没有螺丝）/ No threaded inserts, no tapping (the design uses no screws).
-不要打磨或额外后处理：零件上有 1 mm 的弹片和卡扣 / No sanding or extra post-processing: the parts have 1 mm spring fingers and snap clips.
-外观面 Cosmetic face: 上壳顶面（有两个大开口的平面）/ the flat top face of top_case (the one with the two large openings).
-{wedge}包装 Packing: 两件平放，用泡棉或纸板夹住，防止运输中压弯、划伤顶面。寄往澳大利亚。
-              Pack both parts flat between foam or cardboard so they cannot bend; the top face must not be scratched. Shipping to Australia.
-尺寸 Size: 上壳 top lid {top}; 底盘 bottom tray {cov}
-体积 Volume: 上壳 {vt:.1f} cm3, 底盘 {vc:.1f} cm3
-生成参数 Data: {meas}
 """
+COMMON = """单位 mm，按 1:1 打印，不要缩放 / Units mm, print 1:1, do not scale.
+工艺/材料 Process: MJF 尼龙 PA12 (HP) / MJF PA12 nylon. 染黑或本色灰 / Dyed black, or natural grey.
+不需要螺纹嵌件、铜螺母、攻牙（设计里没有螺丝）/ No threaded inserts, no tapping (the design uses no screws).
+"""
+
+
+def order_note(parts):
+    """parts: [(file name, Chinese name, English name, shape)]"""
+    sz = lambda s: " x ".join(f"{v:.1f}" for v in (s.bounding_box().size.X, s.bounding_box().size.Y, s.bounding_box().size.Z))
+    one = len(parts) == 1
+    t = HEAD
+    t += "文件 Files: " + ", ".join(f"{f}.stl ({c} {e})" for f, c, e, _ in parts) + "\n" + COMMON
+    t += ("数量 Qty: 1 件（只有这一个零件）/ 1 piece (this is the only part).\n" if one else
+          "数量 Qty: 各 1 件 / 1 of each.\n")
+    t += ("不要打磨或额外后处理：零件上有 1 mm 的弹片 / No sanding or extra post-processing: the part has 1 mm spring fingers.\n"
+          if one else "不要打磨或额外后处理：零件上有 1 mm 的弹片和卡扣 / No sanding or extra post-processing: "
+                      "the parts have 1 mm spring fingers and snap clips.\n")
+    t += ("外观面 Cosmetic face: 顶面（有两个大开口的那一面）/ the top face (the one with the two large openings).\n" if one else
+          "外观面 Cosmetic face: 上壳顶面（有两个大开口的平面）/ the flat top face of top_case (the one with the two large openings).\n")
+    if P.WEDGE:
+        t += (f"顶面是斜面：前低后高的楔形（前缘高 {P.H_FRONT:.1f}，后缘高 {P.H_BACK:.1f}），是设计如此，不是变形。\n"
+              f"    The top face is sloped on purpose (wedge: {P.H_FRONT:.1f} mm at the front, {P.H_BACK:.1f} mm at the back); "
+              "it is not warping.\n")
+    if P.ONE_PIECE:
+        t += ("底面的两个长圆孔是取出设备用的手指孔，是设计如此。/ The two slots through the bottom are finger holes, on purpose.\n")
+    t += ("包装 Packing: 平放，用泡棉或纸板夹住，防止运输中压弯、划伤顶面。寄往澳大利亚。\n"
+          "              Pack flat between foam or cardboard so it cannot bend; the top face must not be scratched. "
+          "Shipping to Australia.\n")
+    t += "尺寸 Size: " + "; ".join(f"{c} {e} {sz(sh)}" for f, c, e, sh in parts) + "\n"
+    t += "体积 Volume: " + ", ".join(f"{c} {sh.volume / 1000:.1f} cm3" for f, c, e, sh in parts) + "\n"
+    t += "生成参数 Data: " + ("实测值 measured (confirmed)" if P.MEASURED else "估计值 ESTIMATES - preview only, DO NOT ORDER") + "\n"
+    return t
 
 
 def build_service():
@@ -84,30 +106,28 @@ def build_service():
     if not P.MEASURED and not preview:
         print("measurements.json is not confirmed: refusing to write order files.\n"
               "Fill in the caliper readings, set \"confirmed\": true, run check.py, then build again.\n"
-              "(python build.py --preview writes the same geometry from the estimates to out/service_preview.)")
+              "(python build.py --preview writes the same geometry from the estimates to out/<profile>_preview.)")
         sys.exit(2)
-    out = os.path.join(OUT, "service_preview" if preview else "service")
+    out = os.path.join(OUT, P.PROFILE + ("_preview" if preview else ""))
     os.makedirs(out, exist_ok=True)
     t0 = time.time()
     top, cov = Dk.top_case(), Dk.cover()
-    for name, part, col in (("top_case", top, "#2A2B2E"), ("bottom_cover", cov, "#2A2B2E")):
-        export_step(labelled(part.moved(part.location), name, col), os.path.join(out, f"{name}.step"))
+    if P.ONE_PIECE:
+        parts = [("joro_dock", "主板", "dock", top)]
+    else:
+        parts = [("top_case", "上壳", "top lid", top), ("bottom_cover", "底盘", "bottom tray", cov)]
+    for name, _, _, part in parts:
+        export_step(labelled(part.moved(part.location), name, "#2A2B2E"), os.path.join(out, f"{name}.step"))
         export_stl(part, os.path.join(out, f"{name}.stl"), tolerance=0.01, angular_tolerance=0.1)
     asm = Compound(label="joro_trackpad_deck", children=[
-        labelled(top.moved(top.location), "top_case", "#2A2B2E"),
-        labelled(cov.moved(cov.location), "bottom_cover", "#3A3B3E"),
+        labelled(part.moved(part.location), name, "#2A2B2E") for name, _, _, part in parts] + [
         labelled(Dk.keyboard().moved(Dk.keyboard().location), "joro_envelope", "#303030"),
         labelled(Dk.keycaps().moved(Dk.keycaps().location), "joro_keycaps_envelope", "#505050"),
         labelled(Dk.trackpad().moved(Dk.trackpad().location), "trackpad_envelope", "#EDEDED"),
     ] + [labelled(b, f"usbc_module_{s['name']}_envelope", "#D08030") for s, b in zip(P.sockets, Dk.socket_bodies())])
     export_step(asm, os.path.join(out, "assembly_reference.step"))
-    sz = lambda s: " x ".join(f"{v:.1f}" for v in (s.bounding_box().size.X, s.bounding_box().size.Y, s.bounding_box().size.Z))
     with open(os.path.join(out, "订单说明.txt"), "w", encoding="utf-8") as f:
-        wedge = ("顶面是斜面：前低后高的楔形（前缘高 {:.1f}，后缘高 {:.1f}，含底盘），是设计如此，不是变形。\n"
-                 "    The top face is sloped on purpose (wedge: {:.1f} mm at the front, {:.1f} mm at the back, tray included); "
-                 "it is not warping.\n").format(P.H_FRONT, P.H_BACK, P.H_FRONT, P.H_BACK) if P.WEDGE else ""
-        f.write(ORDER_NOTE.format(top=sz(top), cov=sz(cov), vt=top.volume / 1000, vc=cov.volume / 1000, wedge=wedge,
-                                  meas="实测值 measured (confirmed)" if P.MEASURED else "估计值 ESTIMATES - preview only, DO NOT ORDER"))
+        f.write(order_note(parts))
     print(f"wrote {out} in {time.time() - t0:.0f}s")
 
 

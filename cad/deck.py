@@ -1,10 +1,13 @@
 """Deck geometry on a real B-rep kernel (build123d / OpenCascade).
 
-top_case()  : panel + walls + palm isogrid + trackpad pocket + ribs + bosses
-              (fdm: + socket cradles, screw holes; service/LID: + trackpad rails, magnet pockets, pin holes,
-               hook grooves, finger notch - the whole top case lifts off)
-cover()     : fdm: inset bottom plate with countersunk screws and socket keepers
-              service/LID: full-footprint solid tray with keyboard rails, magnet pads, alignment pins, back hooks
+top_case()  : service (one-piece): the whole dock - floor, walls, palm isogrid, two open pockets with lips,
+              support rails, spring fingers, push-out holes
+              lid / fdm: panel + walls + palm isogrid + trackpad pocket + ribs + bosses
+              (fdm: + socket cradles, screw holes; lid: + trackpad rails, pin holes, hook grooves, finger notch -
+               the whole top case lifts off)
+cover()     : None for the one-piece dock
+              fdm: inset bottom plate with countersunk screws and socket keepers
+              lid: full-footprint solid tray with keyboard rails, alignment pins, back hooks, snap clips
 keyboard(), keycaps(), trackpad() : simplified device envelopes for interference checks and renders
 All solids are in assembly coordinates (see params.py).
 """
@@ -141,6 +144,17 @@ def tp_off(o):
     return rrect(P.tp_gx0 - o, P.tp_gy0 - o, P.tp_gx1 + o, P.tp_gy1 + o, P.TP_R + o)
 
 
+def kb_open():
+    """One-piece: opening over the Joro. Its front edge is the divider wall (the Joro's datum)."""
+    x0, y0, x1, y1 = P.kb_open_box
+    return rrect(x0, y0, x1, y1, P.KB_R + P.KB_GAP)
+
+
+def push_hole_sketches():
+    w, l = P.PUSH_HOLE
+    return [rrect(x - w / 2, y - l / 2, x + w / 2, y + l / 2, w / 2) for x, y in P.push_holes]
+
+
 def bay():
     return rrect(P.kb_x0, P.kb_y0, P.W - P.WALL, P.kb_end, P.KB_R + min(P.KB_CLR, P.KB_CLR_F, P.KB_CLR_B))
 
@@ -260,8 +274,37 @@ def _slot(s):
     return _stadium_x(s["y"], s["z"], P.slot_w, P.slot_h, -2.0, P.WALL + 1.0)
 
 
+def open_bottom():
+    """One-piece: the region left open underneath - palm rests and the divider, between the ribs."""
+    front = rect(P.WALL - 0.2, P.WALL - 0.2, P.W - P.WALL + 0.2, P.kb_y0 - P.SEAM_RIB) & inner_outline()
+    return Sketch() + (front - structure_sketch()).faces()
+
+
+def one_piece():
+    """The open dock: one solid from the desk up to the sloped deck top."""
+    body = capped(outline(), 0.0, 0.0)
+    body = chamfer(top_face(body).outer_wire().edges(), P.E_TOP)
+    body = cut(body, [prism(h, -1, P.COVER_T + 0.01) for h in push_hole_sketches()])
+    body = chamfer(body.edges().group_by(Axis.Z)[0], P.E_BOT)                    # outline + push holes
+    body = cut(body, [capped(inner_outline(), P.COVER_T, -P.SKIN)])               # hollow between floor and panel
+    openings = [prism(tp_off(P.TP_CLR), P.COVER_T, P.H + 1), prism(kb_open(), P.COVER_T, P.H + 1)]
+    body = cut(body, openings)
+    body = chamfer([e for w in top_face(body).inner_wires() for e in w.edges()], P.PC)
+    walls = capped(structure_sketch(), 0.0, -P.SKIN + 0.05)        # ribs run down to the desk
+    body = fuse(body, [walls])
+    # no floor under the palm rests and the divider: closed cells would trap unsintered powder (MJF), so they
+    # open to the bottom like a moulded part. The floor stays under both devices (rails, push holes).
+    body = cut(body, [prism(open_bottom(), -1, P.COVER_T + 0.01)])
+    # device spaces: pockets under the lips, then the openings again (they trim the walls' 0.05 overlap)
+    body = cut(body, [capped(bay(), P.COVER_T, -P.SKIN), capped(ring(), P.COVER_T, -P.SKIN)] + openings
+               + [prism(h, -1, P.COVER_T + 0.01) for h in push_hole_sketches()])
+    return fuse(body, kb_rail_solids() + tp_rail_solids() + holders())
+
+
 @lru_cache(None)
 def top_case():
+    if P.ONE_PIECE:
+        return one_piece()
     z0 = P.COVER_T if P.LID else 0.0              # the lid sits on the tray; the fdm case wraps the inset cover
     body = capped(outline(), z0, 0.0)                     # flat, or a wedge: the top is the plane P.top_z(y)
     body = chamfer(top_face(body).outer_wire().edges(), P.E_TOP)
@@ -368,20 +411,23 @@ def holder_specs():
     pre = P.SPRING_PRELOAD
     tana_k, tana_t = math.tan(P.pk), math.tan(P.pt)
     L_ = P.SPRING_L
-    # --- Joro (pressed in from below with the lid upside down: lead-in at the low end).
-    # Side springs: the top 0.8 below the panel at the spring's front end (the panel rises toward the back)
+    # --- Joro. lid: pressed in from below with the lid upside down (lead-in at the low end), tops 0.8 under the
+    # panel. one-piece: dropped in from the top (lead-in at the high end), tops 0.2 under the pocket lips.
+    # Side springs: z limits taken at the spring's front end (the panel rises toward the back, the bottom falls)
+    top_load = P.ONE_PIECE
     for yc in (P.kb_fy + 20.0, P.kb_fy + 80.0):
-        z1k = P.z_kb_top(yc - L_ / 2) - 0.8
-        z0k = z1k - 5.15
-        s.append(("spring", "kb", (P.WALL, yc - L_ / 2), (0, 1), (1, 0), P.KB_CLR + pre, z0k, z1k, True))
-        s.append(("spring", "kb", (P.W - P.WALL, yc - L_ / 2), (0, 1), (-1, 0), P.KB_CLR + pre, z0k, z1k, True))
-    kb_tb = P.kb_fy + P.kb_plan_d
+        y_f = yc - L_ / 2
+        z1k = P.z_in_top(y_f) - 0.2 if top_load else P.z_kb_top(y_f) - 0.8
+        z0k = max(z1k - 5.15, P.kb_bottom(y_f) + 0.5)
+        s.append(("spring", "kb", (P.WALL, y_f), (0, 1), (1, 0), P.KB_CLR + pre, z0k, z1k, not top_load))
+        s.append(("spring", "kb", (P.W - P.WALL, y_f), (0, 1), (-1, 0), P.KB_CLR + pre, z0k, z1k, not top_load))
+    kb_tb = P.kb_tb
     z_tb = P.z_kb_top(kb_tb)                               # Joro top-back edge
-    zb1 = z_tb - 1.0
+    zb1 = P.z_in_top(P.D - P.WALL - P.KB_CLR_B - 2.0) - 0.2 if top_load else z_tb - 1.0
     zb0 = zb1 - 7.45
     gap_b = (P.D - P.WALL) - (kb_tb - (z_tb - zb1) * tana_k)   # back face leans back: closest to the wall at the top
     for xc in (80.0, P.W / 2, P.W - 80.0):
-        s.append(("spring", "kb", (xc - L_ / 2, P.D - P.WALL), (1, 0), (0, -1), gap_b + pre, zb0, zb1, True))
+        s.append(("spring", "kb", (xc - L_ / 2, P.D - P.WALL), (1, 0), (0, -1), gap_b + pre, zb0, zb1, not top_load))
     # --- trackpad (dropped in from the top: lead-in at the high end); springs as tall as the side allows,
     # their tops 0.2 under the panel at the lowest point of their footprint
     L, R, F, B = P.TP_RING
@@ -397,8 +443,10 @@ def holder_specs():
     lean_lo = (P.z_tp_top(P.tp_gy0) - z0f) * tana_t        # front face sticks out most at its bottom
     rf = F - lean_lo + pre
     yb = P.tp_gy1 + B
-    z0b = P.tp_bottom(P.tp_gy1) + 0.5
     z1b = P.z_in_top(yb - (B + 3.0)) - 0.2                 # the tip reaches ~B + 1 forward; panel is lower there
+    # the thin front edge only leaves room for short front springs; the back springs get the same height so both
+    # sides are equally stiff and the glass stays centred in its opening (a taller finger is stiffer)
+    z0b = max(P.tp_bottom(P.tp_gy1) + 0.5, z1b - (z1f - z0f))
     lean_hi = (P.z_tp_top(P.tp_gy1) - z1b) * tana_t        # back face sticks out most at its top
     for xc in (cx - 45.0, cx + 45.0):
         s.append(("spring", "tp", (xc - L_ / 2, yf), (1, 0), (0, 1), rf, z0f, z1f, False))
@@ -500,10 +548,11 @@ def kb_rail_solids():
 
 @lru_cache(None)
 def _tp_rails():
-    if P.LID:   # full-height ribs of the lid, from wall to wall of the pocket, bearing on the tray
+    if P.SVC:   # full-height ribs, from wall to wall of the pocket (lid: bearing on the tray; one-piece: on the floor)
         y0 = P.tp_gy0 - P.TP_RING[2] - 0.3
         y1 = P.tp_gy1 + P.TP_RING[3] + 0.3
-        r = [rail(x, y0, y1, lambda y: P.tp_bottom(y) - P.TP_PAD, width=3.0, zb=P.COVER_T) for x in P.tp_rails]
+        zb = P.COVER_T - (0.2 if P.ONE_PIECE else 0.0)
+        r = [rail(x, y0, y1, lambda y: P.tp_bottom(y) - P.TP_PAD, width=3.0, zb=zb) for x in P.tp_rails]
     else:
         r = [rail(x, P.tp_gy0 + 4, P.tp_gy1 - 4, lambda y: P.tp_bottom(y) - P.TP_PAD) for x in P.tp_rails]
     return tuple(q for q in r if q is not None)
@@ -603,6 +652,8 @@ def cover_holes():
 
 @lru_cache(None)
 def cover():
+    if P.ONE_PIECE:
+        return None
     if P.LID:
         return tray()
     plate = prism(cover_outline(), 0, P.COVER_T)

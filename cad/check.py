@@ -10,6 +10,7 @@ import split as S
 
 FAIL = []
 CN = "tray" if P.LID else "cover"
+TN = "dock" if P.ONE_PIECE else "top case"
 
 
 def line(ok, msg):
@@ -47,27 +48,37 @@ def main():
         line(P.KB_PORT_FACE == "back", f"Joro USB-C port face: {P.KB_PORT_FACE} (the layout routes it from the back face)")
 
     print("== solids")
-    line(top.is_valid and len(top.solids()) == 1, f"top case: valid single solid, {top.volume / 1000:.1f} cm3")
-    line(cov.is_valid and len(cov.solids()) == 1, f"{CN}: valid single solid, {cov.volume / 1000:.1f} cm3")
+    line(top.is_valid and len(top.solids()) == 1, f"{TN}: valid single solid, {top.volume / 1000:.1f} cm3")
+    if cov is not None:
+        line(cov.is_valid and len(cov.solids()) == 1, f"{CN}: valid single solid, {cov.volume / 1000:.1f} cm3")
+    else:
+        note("one printed part: nothing to join, no screws, clips or glue")
+    if P.SVC:   # MJF: a sealed cavity fills with unsintered powder that can never be removed
+        for name, part in [(TN, top)] + ([(CN, cov)] if cov is not None else []):
+            n = len(part.shells())
+            line(n == 1, f"{name}: no sealed cavities (trapped powder): {n - 1} found")
 
     print("== device fit (interference volume, mm3)")
-    sp = list(zip(Dk.holder_specs(), Dk.holders())) if P.LID else []
+    sp = list(zip(Dk.holder_specs(), Dk.holders())) if P.SVC else []
     v = overlap(kb, top)
     v_sp = sum(overlap(kb, h) for spec, h in sp if spec[1] == "kb")
-    line(abs(v - v_sp) < 1.0, f"Joro body vs top case: {v:.2f} (all of it is spring preload: {v_sp:.2f})")
-    v = overlap(kb, cov); line(v < 1.0, f"Joro body vs {CN}: {v:.2f}")
-    v = overlap(caps, top); line(v < 1.0, f"key caps vs top case: {v:.2f}")
-    v = overlap(tp, cov); line(v < 1.0, f"trackpad vs {CN}: {v:.2f}")
+    line(abs(v - v_sp) < 1.0, f"Joro body vs {TN}: {v:.2f} (all of it is spring preload: {v_sp:.2f})")
+    if cov is not None:
+        v = overlap(kb, cov); line(v < 1.0, f"Joro body vs {CN}: {v:.2f}")
+    v = overlap(caps, top); line(v < 1.0, f"key caps vs {TN}: {v:.2f}")
+    if cov is not None:
+        v = overlap(tp, cov); line(v < 1.0, f"trackpad vs {CN}: {v:.2f}")
     v = overlap(tp, top)
     ribs = Dk.crush_ribs() + [h for spec, h in sp if spec[1] == "tp"]
     v_rib = sum(overlap(tp, r) for r in ribs)
-    line(abs(v - v_rib) < 1.0, f"trackpad vs top case: {v:.2f} (all of it is crush-rib / spring preload: {v_rib:.2f})")
+    line(abs(v - v_rib) < 1.0, f"trackpad vs {TN}: {v:.2f} (all of it is crush-rib / spring preload: {v_rib:.2f})")
     for s, b in zip(P.sockets, socks):
         vt, vc = overlap(b, top), overlap(b, cov)
         line(vt < 1.0 and vc < 1.0, f"{s['name']} socket body vs top / cover: {vt:.2f} / {vc:.2f}")
 
     print("== clearances (mm)")
-    d = kb.distance_to(cov); line(abs(d - P.KB_PAD) < 0.05, f"Joro bottom -> rails: {d:.3f} (gap {P.KB_PAD})")
+    d = kb.distance_to(cov) if cov is not None else min(kb.distance_to(r) for r in Dk.kb_rail_solids())
+    line(abs(d - P.KB_PAD) < 0.05, f"Joro bottom -> rails: {d:.3f} (gap {P.KB_PAD})")
     d = min(tp.distance_to(r) for r in Dk.tp_rail_solids())
     line(abs(d - P.TP_PAD) < 0.05, f"trackpad bottom -> rails: {d:.3f} (pad {P.TP_PAD})")
     # measured on the solids: deck top (thin columns through the palm rest next to the trackpad), glass, Joro plate
@@ -79,9 +90,21 @@ def main():
         line(abs(drop - P.TP_DROP) < 0.02, f"glass below the deck top at its {name} edge: {drop:.3f} (target {P.TP_DROP})")
     xk = P.kb_x0 + P.KB_CLR + 3.0                             # Joro frame, outside the key field
     for name, y in (("front", P.kb_ty0 + 1.0), ("back", P.kb_ty1 - 1.0)):
-        g = P.z_kb_top(y) - col(kb, xk, y)
-        line(abs(g) < 0.02, f"Joro top plate against the panel underside at its {name} edge: gap {g:.3f}")
-    d = caps.distance_to(top); line(d > P.KEY_CLR - 0.05, f"key caps -> opening edge: {d:.3f}")
+        if P.ONE_PIECE:                                       # open pocket: the frame shows, a little below the deck
+            drop = col(top, 2.0, y) - col(kb, xk, y)          # deck top on the side rim
+            line(abs(drop - P.KB_SKIN) < 0.02, f"Joro top plate below the deck top at its {name} edge: {drop:.3f} "
+                                               f"(target {P.KB_SKIN})")
+        else:
+            g = P.z_kb_top(y) - col(kb, xk, y)
+            line(abs(g) < 0.02, f"Joro top plate against the panel underside at its {name} edge: gap {g:.3f}")
+    if P.ONE_PIECE:
+        lips = top & Dk.above(-P.SKIN - 0.05)                 # deck top skin, lips and wall tops (not the springs)
+        d = kb.distance_to(lips)
+        line(d >= 0.3, f"Joro -> opening edges (visible gap): {d:.3f} at the front datum, {P.KB_GAP} at the sides / back")
+        d = tp.distance_to(lips)
+        line(d >= 0.3, f"trackpad -> opening edges (visible gap): {d:.3f}")
+    else:
+        d = caps.distance_to(top); line(d > P.KEY_CLR - 0.05, f"key caps -> opening edge: {d:.3f}")
     proud = P.KEYCAP_H - P.KB_SKIN
     line(proud - P.KEY_TRAVEL >= 0.3, f"key cap still {proud - P.KEY_TRAVEL:.2f} proud of the deck when pressed "
          f"(cap {P.KEYCAP_H}, panel {P.KB_SKIN}, travel {P.KEY_TRAVEL}); needs >= 0.3")
@@ -91,6 +114,58 @@ def main():
     if P.WEDGE:
         line(abs(hf - P.DECK_FRONT_H) < 0.02 and hf >= 10.0,
              f"wedge: front edge {hf:.2f} (wrist rest, >= 10), back {hb:.2f}, slope {math.degrees(P.theta):.2f} deg")
+
+    if P.ONE_PIECE:
+        print("== one-piece dock: devices drop in from the top, push out from below")
+        lips = top & Dk.above(-P.SKIN - 0.05)
+        for name, body in (("Joro", kb), ("trackpad", tp)):
+            hits = [(dz, overlap(Pos(0, 0, dz) * body, lips)) for dz in (1, 3, 6, 10, 20)]
+            line(max(v for _, v in hits) < 0.01, f"{name} lifts straight out past the lips: "
+                 + ", ".join(f"+{dz} {v:.2f}" for dz, v in hits) + " mm3")
+        w, l = P.PUSH_HOLE
+        for (x, y), body, bottom, name in zip(P.push_holes, (kb, tp), (P.kb_bottom, P.tp_bottom), ("Joro", "trackpad")):
+            z_dev = min(bottom(y - l / 2 + w / 2), bottom(y + l / 2 - w / 2))
+            shaft = Dk.box(x - w / 2 + 1, x + w / 2 - 1, y - 3, y + 3, -1, z_dev - 0.1)
+            clear = overlap(shaft, top)
+            reach = overlap(Dk.box(x - 2, x + 2, y - 2, y + 2, -1, 40), body)
+            line(clear < 0.01 and reach > 0, f"{name} push-out hole {w:.0f} x {l:.0f} at ({x:.0f}, {y:.0f}): "
+                 f"clear up to the device ({z_dev:.1f} above the desk), finger reaches it")
+
+    if P.SVC:
+        print("== printed spring fingers (opposing pairs centre each device; nothing to buy)")
+        specs = Dk.holder_specs()
+        for (kind, dev, o, u, n, r, z0, z1, low), h in zip(specs, Dk.holders()):
+            body = kb if dev == "kb" else tp
+            name = "Joro" if dev == "kb" else "trackpad"
+            if kind == "pad":
+                d = h.distance_to(body)
+                line(d < 0.15, f"{name} datum pad at ({o[0]:.0f}, {o[1]:.0f}): {d:.2f} mm from the device")
+                continue
+            lo, hi = 0.0, r                                       # bisect: how far back until it stops touching
+            for _ in range(10):
+                mid = (lo + hi) / 2
+                if overlap(Pos(-n[0] * mid, -n[1] * mid, 0) * h, body) > 1e-4:
+                    lo = mid
+                else:
+                    hi = mid
+            travel = r - P.SPRING_T                                # tip can be pushed until the finger lies flat
+            ok = 0.6 <= hi <= travel - 0.8 and z1 - z0 >= 2.5
+            line(ok, f"{name} spring at ({o[0]:.0f}, {o[1]:.0f}): preload {hi:.2f} mm, travel {travel:.1f} mm "
+                     f"(absorbs {hi:.1f} wider / {travel - hi:.1f} narrower), {z1 - z0:.1f} tall, "
+                     f"lead-in {'below' if low else 'on top'}")
+        # opposing springs must be equally stiff (stiffness ~ finger height), or the device settles off centre
+        def side(dev, n):
+            return sum(z1 - z0 for kind, d, o, u, nn, r, z0, z1, low in specs if kind == "spring" and d == dev and nn == n)
+        pairs = [("trackpad", "tp", (1, 0), (-1, 0), "left / right"), ("trackpad", "tp", (0, 1), (0, -1), "front / back"),
+                 ("Joro", "kb", (1, 0), (-1, 0), "left / right")]
+        for name, dev, na, nb, lab in pairs:
+            ka, kb_ = side(dev, na), side(dev, nb)
+            shift = P.SPRING_PRELOAD * abs(ka - kb_) / (ka + kb_)
+            line(shift <= 0.1, f"{name} springs {lab} balanced: {ka:.1f} / {kb_:.1f} mm of finger, "
+                               f"settles {shift:.2f} mm off centre (<= 0.1)")
+        eps = 1.5 * P.SPRING_T * (P.SPRING_PRELOAD + 0.8) / P.SPRING_L ** 2
+        line(eps <= 0.03, f"spring strain at preload + 0.8 mm tolerance: {eps * 100:.1f}% (PA12 limit ~3%)")
+        note("charging ports removed: take the Joro and the trackpad out to charge")
 
     if P.LID:
         print("== lid on tray: printed snap clips + back hooks (no screws, magnets, foam or glue)")
@@ -106,7 +181,7 @@ def main():
             zs = sorted((q.bounding_box().min.Z, q.bounding_box().max.Z) for q in sk.solids())
             t = zs[-1][1] - zs[-1][0]
             line(t >= P.SKIN, f"panel above the snap clip at x {sx:.0f}: {t:.2f} thick (>= {P.SKIN})")
-        from build123d import Axis, Pos as _Pos
+        from build123d import Axis
         hinge = Axis((0, P.D, P.COVER_T), (1, 0, 0))            # the lid pivots on its back bottom edge
         tray_rigid = cov - [t for t in Dk.snap_teeth()]           # the teeth are meant to flex out of the way
         hit = []
@@ -117,29 +192,6 @@ def main():
         line(max(v for _, v in hit) < 0.5, "lid (with the Joro and trackpad inside) swings open about the back edge "
              "without hitting the tray: " + ", ".join(f"{a}deg {v:.1f}" for a, v in hit) + " mm3")
 
-        print("== printed spring fingers (opposing pairs centre each device; nothing to buy)")
-        specs = Dk.holder_specs()
-        for (kind, dev, o, u, n, r, z0, z1, low), h in zip(specs, Dk.holders()):
-            body = kb if dev == "kb" else tp
-            name = "Joro" if dev == "kb" else "trackpad"
-            if kind == "pad":
-                d = h.distance_to(body)
-                line(d < 0.15, f"{name} datum pad at ({o[0]:.0f}, {o[1]:.0f}): {d:.2f} mm from the device")
-                continue
-            lo, hi = 0.0, r                                       # bisect: how far back until it stops touching
-            for _ in range(10):
-                mid = (lo + hi) / 2
-                if overlap(_Pos(-n[0] * mid, -n[1] * mid, 0) * h, body) > 1e-4:
-                    lo = mid
-                else:
-                    hi = mid
-            travel = r - P.SPRING_T                                # tip can be pushed until the finger lies flat
-            ok = 0.6 <= hi <= travel - 0.8
-            line(ok, f"{name} spring at ({o[0]:.0f}, {o[1]:.0f}): preload {hi:.2f} mm, travel {travel:.1f} mm "
-                     f"(absorbs {hi:.1f} wider / {travel - hi:.1f} narrower)")
-        eps = 1.5 * P.SPRING_T * (P.SPRING_PRELOAD + 0.8) / P.SPRING_L ** 2
-        line(eps <= 0.03, f"spring strain at preload + 0.8 mm tolerance: {eps * 100:.1f}% (PA12 limit ~3%)")
-        note("charging ports removed: open the lid, take the Joro and the trackpad out to charge")
 
     if P.sockets:
         print("== sockets on the left face")
@@ -153,7 +205,7 @@ def main():
     else:
         print("== one-piece parts vs bureau build volume " + " x ".join(f"{v:.0f}" for v in P.BUILD_VOLUME))
         lim = sorted(P.BUILD_VOLUME)
-        for name, part in (("top case", top), (CN, cov)):
+        for name, part in [(TN, top)] + ([(CN, cov)] if cov is not None else []):
             bb = part.bounding_box()
             dims = sorted((bb.size.X, bb.size.Y, bb.size.Z))
             line(all(d <= l - 5 for d, l in zip(dims, lim)),
@@ -161,22 +213,32 @@ def main():
         print("== bureau tolerance budget (worst case +/-0.4% of length, JLC3DP MJF spec)")
         tol = 0.004
         kf_len = max(P.kf_x1 - P.kf_x0, P.kf_y1 - P.kf_y0)
-        left = P.KEY_CLR - tol * kf_len / 2
-        line(left >= 0.15, f"key caps -> opening edge: {P.KEY_CLR:.2f} nominal, {left:.2f} worst case (needs >= 0.15)")
+        if P.ONE_PIECE:
+            left = P.KB_GAP - tol * (P.KB_W + 2 * P.KB_GAP) / 2
+            line(left >= 0.15, f"Joro -> opening edge, sides: {P.KB_GAP:.2f} nominal, {left:.2f} worst case (needs >= 0.15)")
+            span = P.kb_open_box[3] - P.kb_open_box[1]
+            left = (P.KB_GAP + P.KB_CLR_F) - tol * span
+            line(left >= 0.15, f"Joro -> opening, front + back together: {P.KB_GAP + P.KB_CLR_F:.2f} nominal, "
+                               f"{left:.2f} worst case (needs >= 0.15)")
+        else:
+            left = P.KEY_CLR - tol * kf_len / 2
+            line(left >= 0.15, f"key caps -> opening edge: {P.KEY_CLR:.2f} nominal, {left:.2f} worst case (needs >= 0.15)")
         left = P.TP_CLR - tol * (P.TP_W + 2 * P.TP_CLR) / 2
         line(left >= 0.1, f"trackpad -> opening edge: {P.TP_CLR:.2f} nominal, {left:.2f} worst case (needs >= 0.10)")
         left = P.KB_CLR - tol * (P.KB_W + 2 * P.KB_CLR) / 2
         line(left >= 0.2, f"Joro -> bay wall: {P.KB_CLR:.2f} nominal, {left:.2f} worst case (needs >= 0.20; springs fill it)")
         left = P.tp_ring_in - tol * (P.TP_W + 2 * P.tp_ring_in) / 2
         line(left >= 0.3, f"trackpad -> pocket wall: {P.tp_ring_in:.2f} nominal, {left:.2f} worst case (springs fill it)")
-        if not P.LID:
-            note("cover <-> wall gap is not budgeted: both parts come out of the same build and scale together")
-        else:
+        if P.LID:
             note("tray position does not affect any visible gap: both devices are centred by the lid itself")
+        elif not P.ONE_PIECE:
+            note("cover <-> wall gap is not budgeted: both parts come out of the same build and scale together")
 
     print("== mass")
-    g = (top.volume + cov.volume) / 1000 * P.DENSITY
-    note(f"solid {'MJF PA12' if P.SVC else 'PETG'} {g:.0f} g (top {top.volume / 1000 * P.DENSITY:.0f} g + cover {cov.volume / 1000 * P.DENSITY:.0f} g); "
+    vols = [top.volume] + ([cov.volume] if cov is not None else [])
+    g = sum(vols) / 1000 * P.DENSITY
+    parts = " + ".join(f"{v / 1000 * P.DENSITY:.0f} g" for v in vols)
+    note(f"solid {'MJF PA12' if P.SVC else 'PETG'} {g:.0f} g ({parts}); "
          f"with devices (374 + 230 g) about {(g + 604) / 1000:.2f} kg")
 
     print()
