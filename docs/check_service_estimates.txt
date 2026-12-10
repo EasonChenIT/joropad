@@ -13,8 +13,8 @@
   Joro top below the deck          0.30; opening gap 0.8 (front 0.3 + lean); no springs
   divider between the openings     11.50
   back window x / z                255.0..269.4 / 1.2..18.6  (both cables)
-  trackpad plug notch x / y        176.7..209.2 / 119.0..130.4 (elbow)
-  trackpad cable                   groove 5.0 wide, 4.6 deep in the Joro's floor; lane x 221.7, out at x 262.2
+  trackpad plug notch x / y        140.7..173.2 / 119.0..130.4 (elbow)
+  trackpad cable                   groove 5.0 wide, 4.6 deep in the Joro's floor; lane x 185.7, out at x 262.2
   devices lie flat                 Joro on its feet on a flat floor at z 5.80; trackpad tilt 0.61 deg on its own floor
   profile                          service  (measurements NOT confirmed: estimates)
   seam style                       one piece
@@ -23,7 +23,7 @@
   FAIL measurements.json confirmed (real caliper readings, not estimates)  -> order files are blocked until this passes
   ok   Joro USB-C port face: back (the layout routes it from the back face)
 == solids
-  ok   dock: valid single solid, 595.0 cm3
+  ok   dock: valid single solid, 594.1 cm3
   info one printed part: nothing to join, no screws, clips or glue
   ok   dock: no sealed cavities (trapped powder): 0 found
 == device fit (interference volume, mm3)
@@ -70,6 +70,6 @@
   ok   Joro -> opening, front + back together: 1.10 nominal, 0.64 worst case (needs >= 0.15)
   ok   trackpad -> opening edge: 0.50 nominal, 0.18 worst case (needs >= 0.10)
 == mass
-  info solid MJF PA12 601 g (601 g); with devices (374 + 230 g) about 1.20 kg
+  info solid MJF PA12 600 g (600 g); with devices (374 + 230 g) about 1.20 kg
 
 FAILED: measurements.json confirmed (real caliper readings, not estimates)  -> order files are blocked until this passes
