@@ -86,8 +86,8 @@ def order_note(parts):
               "pockets are sized to the devices with small gaps.\n")
         t += "外观面 Cosmetic face: 主板顶面（有两个大开口的那一面）/ the top face of the dock (the one with the two large openings).\n"
         if not one:
-            t += ("插头盖板是一块小板，顶面也是外观面，要和主板同一批、同颜色打印。/ The small plug cover plate shows on top "
-                  "too: print it in the same batch and colour as the dock.\n")
+            t += ("盖板的顶面也是外观面，要和主板同一批、同颜色打印。/ The cover plates show on top too: print them in "
+                  "the same batch and colour as the dock.\n")
     else:
         t += ("不要打磨或额外后处理：零件上有 1 mm 的弹片和卡扣 / No sanding or extra post-processing: "
               "the parts have 1 mm spring fingers and snap clips.\n")
@@ -129,6 +129,8 @@ def build_service():
         parts = [("joro_dock", "主板", "dock", top)]
         if Dk.slot_cover() is not None:
             parts.append(("plug_cover", "插头盖板", "plug cover plate", Dk.slot_cover()))
+        if Dk.bay_lid() is not None:
+            parts.append(("bay_lid", "线仓盖板", "cable bay lid", Dk.bay_lid()))
     else:
         parts = [("top_case", "上壳", "top lid", top), ("bottom_cover", "底盘", "bottom tray", cov)]
     for name, _, _, part in parts:

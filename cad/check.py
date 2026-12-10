@@ -125,7 +125,7 @@ def main():
              f"(cap {P.KEYCAP_H}, panel {P.KB_SKIN}, travel {P.KEY_TRAVEL}); needs >= 0.3")
     hf = col(top, 20.0, 1.5) - 1.5 * P.tan_th                 # 1.5 mm in from the edge chamfer, back to y = 0
     hb = col(top, 20.0, P.D - 1.5) + 1.5 * P.tan_th
-    hmax = 22.0 if P.CABLES else 20.0                         # cables under the Joro lift it by about a cable
+    hmax = (24.0 if getattr(P, "HAS_SPLITTER", False) else 22.0) if P.CABLES else 20.0   # cable bay at the back
     line(hb <= hmax, f"deck height at the back edge: {hb:.2f} (<= {hmax:.0f})")
     if P.WEDGE:
         line(abs(hf - (P.DECK_FRONT_H or P.H_FRONT)) < 0.02 and hf >= 10.0,
@@ -280,8 +280,9 @@ def cables_report(top, kb, tp):
     hits = [(dz, overlap(Pos(0, 0, dz) * tp_plug, top)) for dz in (1, 3, 6, 10, 20)]
     line(max(v for _, v in hits) < 0.01, "trackpad plug lifts straight out of its open-top notch (the trackpad comes "
          "out with the cable still in): " + ", ".join(f"+{dz} {v:.2f}" for dz, v in hits) + " mm3")
-    hits = [(dy, overlap(Pos(0, dy, 0) * kb_plug, top)) for dy in (2, 5, 10, 20)]
-    line(max(v for _, v in hits) < 0.01, "Joro plug pulls straight back out through the window: "
+    hits = [(dy, overlap(Pos(0, dy, 0) * kb_plug, top)) for dy in ((2, 5, 10) if P.HAS_SPLITTER else (2, 5, 10, 20))]
+    line(max(v for _, v in hits) < 0.01, ("Joro plug pulls straight back into the bay: " if P.HAS_SPLITTER else
+                                          "Joro plug pulls straight back out through the window: ")
          + ", ".join(f"+{dy} {v:.2f}" for dy, v in hits) + " mm3")
     x0, x1, z0, z1 = P.kb_window
     out = top & Dk.box(x0 - 30, x1 + 30, P.D - 3, P.D + 1, -1, P.H + 1)
@@ -292,7 +293,8 @@ def cables_report(top, kb, tp):
          + ("" if P.KB_SWITCH[0] is not None else "; mode switch position not measured yet (K18 / K19)"))
     # hidden: above every point of the trackpad cable inside the deck (outside the notch) there is dock or a device
     cvr = Dk.slot_cover()
-    shield = [top, kb, tp] + ([cvr] if cvr is not None else [])
+    lid = Dk.bay_lid()
+    shield = [top, kb, tp] + [q for q in (cvr, lid) if q is not None]
     pts, vis = 0, []
     nx0, nx1, ny0, ny1, nzb = P.tp_notch
     for e in tp_cab.edges():
@@ -320,6 +322,8 @@ def cables_report(top, kb, tp):
         flush = max(abs(_top_at(cvr, (x0 + x1) / 2, y) - _top_at(top, x0 - 3.0, y)) for y in (y0 + 2, y1 - 2))
         line(flush < 0.02, f"cover plate flush with the deck: {flush:.3f}")
         note("the trackpad drops in with its cable attached; then press the cover plate into its recess")
+    if lid is not None:
+        splitter_report(top, kb, tp, lid, kb_cab, tp_cab, cvr)
     if P.TP_STRAIGHT:
         line(P.CABLE_BEND_R >= 3.5 * P.cab_d and P.GROOVE_TURN_R >= P.CABLE_BEND_R,
              f"trackpad cable: straight plug in an open-top slot {nx1 - nx0:.1f} x {ny1 - ny0:.1f}, then an S-bend of "
@@ -341,12 +345,38 @@ def cables_report(top, kb, tp):
         line(hp >= P.cab_d + 0.8, f"passage under the Joro's front edge: {hp:.1f} tall for a {P.cab_d} cable")
         line(P.KB_PAD >= P.cab_d + 0.4, f"under the Joro: {P.KB_PAD:.1f} between the pocket floor and its body at the "
                                         f"back (cable {P.cab_d}); the cable keeps clear of the posts under its feet")
+    x0, x1 = P.kb_window[0], P.kb_window[1]
     line(P.CORNER_R <= x0 and x1 <= P.W - P.CORNER_R, f"window on the flat part of the back face "
                                                       f"({x0:.1f}..{x1:.1f} within {P.CORNER_R}..{P.W - P.CORNER_R:.1f})")
     bot = [f for f in top.faces() if f.center().Z < 0.01 and f.normal_at().Z < -0.99]
     line(len(bot) == 1 and len(bot[0].inner_wires()) == len(P.push_holes),
          f"bottom is one flat face: {len(bot)} face(s), {len(bot[0].inner_wires()) if bot else 0} holes "
          f"(the {len(P.push_holes)} push-out holes), no grooves")
+
+
+def splitter_report(top, kb, tp, lid, kb_cab, tp_cab, cvr):
+    print("== one 1-to-2 cable (splitter in the bay behind the Joro; sizes from measurements.json: splitter)")
+    line(lid.is_valid and len(lid.solids()) == 1, f"bay lid: valid single solid, {lid.volume / 1000:.1f} cm3, "
+                                                  f"{P.LID_T} thick")
+    v = overlap(lid, top)
+    line(v < 6.0, f"bay lid vs dock: {v:.2f} mm3 (only its three friction bumps)")
+    v = sum(overlap(lid, q) for q in (kb, tp, kb_cab, tp_cab) + ((cvr,) if cvr is not None else ()))
+    line(v < 0.01, f"bay lid clear of the Joro, its plug and both cables: {v:.2f} mm3")
+    x0, x1, y0, y1 = P.lid_box
+    flush = max(abs(_top_at(lid, x, y) - P.top_z(y)) for x in (x0 + 5, x1 - 5) for y in (y0 + 3, y1 - 3))
+    line(flush < 0.03, f"bay lid flush with the deck: {flush:.3f}")
+    jx, jy, jz = P.spl_jc
+    jl, jw, jt = P.spl_j
+    bx0, bx1, by0, by1 = P.bay_box
+    inside = bx0 < jx - jl / 2 and jx + jl / 2 < bx1 and by0 < jy - jw / 2 and jy + jw / 2 < by1 and \
+        jz + jt / 2 < P.top_z(by0) - P.LID_T
+    line(inside, f"junction {jl:.0f} x {jw:.0f} x {jt:.0f} sits in the bay ({bx1 - bx0:.0f} x {by1 - by0:.0f}, "
+                 f"{P.top_z(by0) - P.LID_T - P.GROOVE_BASE:.1f} tall)")
+    for name, need, have in (("trackpad", Dk.CABLE_LEN.get("tp_branch", 0.0), P.SPL["S5_branch_tp_length"]),
+                             ("Joro", Dk.CABLE_LEN.get("kb_branch", 0.0), P.SPL["S6_branch_kb_length"])):
+        line(have >= need, f"{name} branch: {have:.0f} mm long, the route needs {need:.0f}; "
+                           f"{max(have - need, 0):.0f} mm to coil up in the bay")
+    note("the WIRED switch on the Joro's back is under the lid too")
 
 
 def tiles_report(top, cov):

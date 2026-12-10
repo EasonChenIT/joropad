@@ -21,6 +21,8 @@ def main(which=None):
     top, cov = Dk.top_case(), Dk.cover()
     if getattr(P, "HAS_SLOT_COVER", False):              # show the plug cover plate in place
         top = top.fuse(Dk.slot_cover()).clean()
+    if getattr(P, "HAS_SPLITTER", False):                # and the cable bay lid
+        top = top.fuse(Dk.bay_lid()).clean()
     kb, caps, tp = Dk.keyboard(), Dk.keycaps(), Dk.trackpad()
     socks = Dk.socket_bodies()
     jobs = {}
@@ -100,7 +102,7 @@ def main(which=None):
                    dict(pos=(95, P.kb_y0 + 40, 60), target=(4, P.kb_y0 + 60, 9), fov=32))
         if P.CABLES:                                          # X-ray: the hidden cable path
             render([(top, CASE, 0.35), (kb, KB, 0.25), (tp, TP, 0.35)] + [(c, SOCK) for c in Dk.cables()],
-                   os.path.join(IMG, PFX + "xray.png"), dict(pos=(cx, cy, 600), target=(cx, cy, 0), ortho=280, up=(0, 1, 0)),
+                   os.path.join(IMG, PFX + "xray.png"), dict(pos=(cx, cy, 600), target=(cx, cy, 0), ortho=max(P.W, P.D) + 15, up=(0, 1, 0)),
                    size=(1500, 1300))
     if P.LID:
         jobs["lid"] = lid_open

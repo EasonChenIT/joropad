@@ -77,7 +77,9 @@
     "C7_tp_plug_reach_other_side": 6.0,
     "C8_tp_cable_d": 4.0,
     "C9_tp_far_plug_width": 12.4,
-    "C10_tp_far_plug_thickness": 6.5
+    "C10_tp_far_plug_thickness": 6.5,
+    "C11_kb_plug_length": 20.0,
+    "C12_kb_cable_d": 4.0
   },
   "fdm_ports": {
     "U1_socket_body_width": 11.0,
@@ -91,5 +93,14 @@
     "P2_plug_head_width": 12.0,
     "P3_plug_head_thickness": 6.5
   },
-  "T12_tp_switch_from_left": 155.0
+  "T12_tp_switch_from_left": 155.0,
+  "splitter": {
+    "_note": "1-to-2 USB-C cable (一拖二): one trunk to the charger, a junction, two USB-C branches. ESTIMATES until measured. Lengths in mm, branch length from the junction to the end of the plug's soft tail.",
+    "S1_junction_length": 30.0,
+    "S2_junction_width": 14.0,
+    "S3_junction_thickness": 9.0,
+    "S4_trunk_d": 4.0,
+    "S5_branch_tp_length": 400.0,
+    "S6_branch_kb_length": 400.0
+  }
 }

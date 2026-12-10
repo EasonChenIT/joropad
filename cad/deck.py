@@ -297,11 +297,15 @@ def kb_cable_cuts():
     x0, x1, z0, z1 = P.kb_window
     if not P.DEVICES_FLAT:
         return [box(x0, x1, P.kb_tb - 1.0, P.D + 1.0, z0, z1)]
-    y0 = P.kb_tb - 1.0
+    y0 = P.bay_back - 1.0 if P.HAS_SPLITTER else P.kb_tb - 1.0
     win = Pos(0, P.D + 1.0, 0) * extrude(Plane.XZ * rrect(x0, z0, x1, z1, 3.0), P.D + 1.0 - y0)   # toward -y
     w, zb, zt = P.groove_w, P.GROOVE_BASE, P.KB_FLOOR + 0.01
     if P.TP_STRAIGHT:          # wide turns only: no sharp bend anywhere along the cable
-        return [win, prism(groove_strip(tp_groove_path(), P.GROOVE_TURN_R, w), zb, zt)]
+        out = [win, prism(groove_strip(tp_groove_path(), P.GROOVE_TURN_R, w), zb, zt)]
+        if P.HAS_SPLITTER:     # the bay behind the Joro, up to the lid's underside
+            bx0, bx1, by0, by1 = P.bay_box
+            out.append(capped(rect(bx0, by0, bx1, by1), P.GROOVE_BASE, -P.LID_T))
+        return out
     lx, ex, yt = P.lane_x, P.tp_exit_x, P.lane_turn_y
     groove = [box(lx - w / 2, lx + w / 2, P.groove[0], yt + w / 2, zb, zt),                   # straight back
               box(min(lx, ex) - w / 2, max(lx, ex) + w / 2, yt - w / 2, yt + w / 2, zb, zt),  # across
@@ -356,19 +360,39 @@ def slot_cover():
     deck. Two small bumps on its long edges hold it by friction; a nail notch in the dock's recess lifts it."""
     if not P.HAS_SLOT_COVER:
         return None
-    x0, x1, y0, y1 = P.cover_box
-    g = P.COVER_FIT
-    plate = prism(rect(x0 + g, y0 + g, x1 - g, y1 - g), -1, P.H + 1) & above(-P.cover_t) & under(0.0)
-    ym = (y0 + y1) / 2
-    zb = P.top_z(ym) - P.cover_t / 2
-    bumps = [Pos(x, ym, zb) * Rot(90, 0, 0) * Cylinder(0.5, 5.0) for x in (x0 + g + 0.2, x1 - g - 0.2)]
-    return plate.fuse(*bumps).clean()
+    return _lid(P.cover_box, P.cover_t)
 
 
 def tp_groove_path():
     """Centre line of the trackpad cable's groove in the Joro's floor (straight route)."""
     yt = P.lane_turn_y
-    return [(P.lane_x, P.groove[1] - 2.0), (P.lane_x, yt), (P.tp_exit_x, yt), (P.tp_exit_x, P.D + 1.0)]
+    y_end = P.kb_tb + 2.0 if P.HAS_SPLITTER else P.D + 1.0      # splitter: the groove ends in the bay
+    return [(P.lane_x, P.groove[1] - 2.0), (P.lane_x, yt), (P.tp_exit_x, yt), (P.tp_exit_x, y_end)]
+
+
+def _lid(box_, t, bumps_on=("x0", "x1")):
+    """Flush plate for a recess box (x0, x1, y0, y1): top follows the deck, friction bumps on the given edges."""
+    x0, x1, y0, y1 = box_
+    g = P.COVER_FIT
+    plate = prism(rect(x0 + g, y0 + g, x1 - g, y1 - g), -1, P.H + 1) & above(-t) & under(0.0)
+    ym, xm = (y0 + y1) / 2, (x0 + x1) / 2
+    bumps = []
+    for e in bumps_on:
+        if e in ("x0", "x1"):
+            x = x0 + g + 0.2 if e == "x0" else x1 - g - 0.2
+            bumps.append(Pos(x, ym, P.top_z(ym) - t / 2) * Rot(90, 0, 0) * Cylinder(0.5, 5.0))
+        else:
+            y = y1 - g - 0.2
+            bumps.append(Pos(xm, y, P.top_z(y) - t / 2) * Rot(0, 90, 0) * Cylinder(0.5, 5.0))
+    return plate.fuse(*bumps).clean()
+
+
+@lru_cache(None)
+def bay_lid():
+    """Third printed part (splitter): the lid over the cable bay behind the Joro, flush with the deck."""
+    if not P.HAS_SPLITTER:
+        return None
+    return _lid(P.lid_box, P.LID_T, ("x0", "x1", "y1"))
 
 
 def tp_cable_cuts():
@@ -387,6 +411,13 @@ def tp_cable_cuts():
 def tp_floor():
     """DEVICES_FLAT: the trackpad's pocket floor, a plane right under its (slightly tilted) bottom."""
     return prism(tp_off(P.TP_CLR + 0.5), P.COVER_T - 0.2, P.H) & below_plane(lambda y: P.tp_bottom(y) - 0.02)
+
+
+CABLE_LEN = {}                # centre-line lengths of the modelled cable runs (mm), filled by _cables()
+
+
+def _plen(pts):
+    return sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
 
 
 def _rod(pts, r):
@@ -454,7 +485,19 @@ def _cables():
         for k in range(1, 7):                                 # second turn (back toward the window)
             t = math.pi / 2 * k / 6
             pts.append((bx - sgn * Rt + sgn * Rt * math.sin(t), by_ + Rt * (1 - math.cos(t)), zg))
-        pts.append((cx_, P.D + 45.0, zg))
+        if P.HAS_SPLITTER:     # into the bay, turn left, to the junction's lower input
+            jx, jy, jz = P.spl_jc
+            jl = P.spl_j[0]
+            yin = jy - 3.5
+            ys0 = yin - R
+            pts.append((cx_, ys0, zg))
+            for k in range(1, 7):
+                t_ = math.pi / 2 * k / 6
+                pts.append((cx_ - R + R * math.cos(t_), ys0 + R * math.sin(t_), zg))
+            pts.append((jx + jl / 2 + 2.0, yin, jz - 1.5))
+            CABLE_LEN["tp_branch"] = _plen(pts)
+        else:
+            pts.append((cx_, P.D + 45.0, zg))
         tp_cab = _rod(pts, r)
         tp_plug = tilt(box(P.tp_port - (C["C6_tp_plug_reach_cable_side"] + C["C7_tp_plug_reach_other_side"]) / 2,
                            P.tp_port + (C["C6_tp_plug_reach_cable_side"] + C["C7_tp_plug_reach_other_side"]) / 2,
@@ -466,6 +509,38 @@ def _cables():
     else:
         tp_cab = _rod(head + [(xe + sg * 10.0, yc, zf + 1.0), (P.lane_x, ys, zf), (P.lane_x, yt - 4.0, zf),
                               (P.tp_exit_x, yt, zf), (P.tp_exit_x, P.D + 45.0, zf)], r)
+    if P.HAS_SPLITTER:         # Joro branch + junction + trunk, all in the bay; the trunk leaves through the window
+        R = P.CABLE_BEND_R
+        rk, rs = C["C12_kb_cable_d"] / 2, P.SPL["S4_trunk_d"] / 2
+        jx, jy, jz = P.spl_jc
+        jl, jw, jt = P.spl_j
+        y0, z0 = P.kb_port_y, P.kb_port_z
+        L = C["C11_kb_plug_length"]
+        kb_plug = tilt(box(P.kb_port - w / 2, P.kb_port + w / 2, y0 + e, y0 + L, z0 - t / 2, z0 + t / 2), y0, z0, P.pk)
+        yt_ = P.spl_kb_tail - 1.0
+        zt_ = z0 - (L - 1.0) * math.sin(P.pk)
+        pk_ = [(P.kb_port, yt_, zt_)]
+        for k in range(1, 7):                                 # turn left, still at plug height
+            a_ = math.pi / 2 * k / 6
+            pk_.append((P.kb_port - R + R * math.cos(a_), yt_ + R * math.sin(a_), zt_))
+        yrun = yt_ + R
+        x_s = P.kb_port - R
+        x_e = jx + jl / 2 + 2.0
+        yin = jy + 3.5
+        n = 10
+        for i in range(1, n + 1):                             # sideways, easing toward the junction (and down)
+            f = i / n
+            sm = 0.5 - 0.5 * math.cos(math.pi * f)
+            pk_.append((x_s + (x_e - x_s) * f, yrun + (yin - yrun) * sm, zt_ + (jz + 1.5 - zt_) * sm))
+        CABLE_LEN["kb_branch"] = _plen(pk_)
+        junction = box(jx - jl / 2, jx + jl / 2, jy - jw / 2, jy + jw / 2, jz - jt / 2, jz + jt / 2)
+        xt0 = jx - jl / 2 - 2.0
+        tr = [(xt0 + 2.0, jy, jz), (xt0, jy, jz)]
+        for k in range(1, 7):                                 # trunk: turn toward the back wall
+            a_ = math.pi / 2 * k / 6
+            tr.append((xt0 - R + R * math.cos(a_), jy + R * math.sin(a_), jz))
+        tr.append((xt0 - R, P.D + 45.0, jz))
+        kb_cab = _rod(pk_, rk).fuse(junction, _rod(tr, rs)).clean()
     return (kb_plug, kb_cab, tp_plug, tp_cab)
 
 
@@ -496,6 +571,12 @@ def one_piece():
             nail = prism(rect((x0 + x1) / 2 - 2.5, y1 - 0.5, (x0 + x1) / 2 + 2.5, y1 + 1.2), -1, P.H + 1) \
                 & above(-1.0)
             body = cut(body, [slot_recess(), nail])
+        if P.HAS_SPLITTER:     # recess for the bay lid, nail notch at its right end
+            x0, x1, y0, y1 = P.lid_box
+            rec = prism(rect(x0, y0 - 1.0, x1, y1), -1, P.H + 1) & above(-P.LID_T)
+            ym = (y0 + y1) / 2
+            nail = prism(rect(x1 - 0.5, ym - 2.5, x1 + 1.2, ym + 2.5), -1, P.H + 1) & above(-1.0)
+            body = cut(body, [rec, nail])
         return fuse(body, kb_rail_solids() + tp_rail_solids() + holders())
     body = cut(body, [capped(inner_outline(), P.COVER_T, -P.SKIN)])               # hollow between floor and panel
     openings = [prism(tp_off(P.TP_CLR), P.COVER_T, P.H + 1), prism(kb_open(), P.COVER_T, P.H + 1)]

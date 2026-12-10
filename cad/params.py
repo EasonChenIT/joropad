@@ -72,6 +72,9 @@ GROOVE_BASE = 1.2                         # solid left under the cable groove (t
 CABLE_BEND_R = 15.0                       # smallest bend radius the trackpad cable is given (durability)
 GROOVE_TURN_R = 25.0                      # radius of the groove's two turns under the Joro
 SLOT_COVER = True                         # straight route: a small printed plate hides the trackpad plug slot
+SPLITTER = True                           # straight route: one 1-to-2 cable; junction + Joro plug in a covered bay
+                                          #   behind the Joro, one trunk out of the back
+LID_T = 2.0                               # bay lid plate thickness
 COVER_LEDGE = 1.2                         # ledge around the slot that the plate rests on
 COVER_FIT = 0.15                          # gap between the plate and its recess, per side
 CABLE_CLR = 1.0                           # gap around every plug housing
@@ -230,6 +233,8 @@ else:
     _yf, _hf, _yb, _hb, _phi = 0.0, 0.0, KB_D, 0.0, 0.0
 TP_STRAIGHT = ONE_PIECE and CABLES and DEVICES_FLAT and _ct == "straight"
 HAS_SLOT_COVER = TP_STRAIGHT and SLOT_COVER
+HAS_SPLITTER = TP_STRAIGHT and SPLITTER
+SPL = M.get("splitter", {})
 if TP_STRAIGHT:
     # straight route: the plug points straight back from the trackpad (open-top slot), then the cable eases down in
     # an S-bend (radius CABLE_BEND_R) inside a short tunnel under the divider to the groove in the Joro's floor.
@@ -366,6 +371,8 @@ else:
     _dx = CORNER_R - _ckx
     _dy = math.sqrt(max(_rneed ** 2 - _dx ** 2, 0.0)) if _dx < _rneed else 0.0
     D = max(kb_end + WALL, _cky - _dy + CORNER_R) + 0.3
+    if HAS_SPLITTER:   # bay behind the Joro: its plug, a wide turn, the branch running sideways (see below)
+        D = max(D, _kb_tb + CAB["C11_kb_plug_length"] + CABLE_BEND_R + CAB["C12_kb_cable_d"] / 2 + 1.0 + WALL)
 H_BACK = top_z(D)                    # deck height at the back edge
 H = H_BACK                           # tallest point (bounding boxes, cut tools)
 z_sock = (COVER_T + z_in_top(0.0)) / 2   # fdm only (flat deck)
@@ -561,6 +568,25 @@ if CABLES:
         _xs += [_sx - (KB_SWITCH[1] or 6.0) / 2 - 2.0, _sx + (KB_SWITCH[1] or 6.0) / 2 + 2.0]   # room for a finger nail
     kb_window = (min(_xs), max(_xs), _z0,
                  max(_plug_hi + CABLE_CLR, _z0 + CAB["C10_tp_far_plug_thickness"] + 2 * CABLE_CLR))
+    if HAS_SPLITTER:
+        # bay behind the Joro (under a lid): the Joro's plug points into it; its branch turns left (radius
+        # CABLE_BEND_R) and runs sideways to the junction; the trackpad branch comes out of the groove, turns left
+        # too and runs to the junction's other input; the trunk leaves the junction, turns toward the back and goes
+        # out through ONE small window. Spare branch length coils up in the bay.
+        _R = CABLE_BEND_R
+        _rk, _rs = CAB["C12_kb_cable_d"] / 2, SPL["S4_trunk_d"] / 2
+        _jl, _jw, _jt = SPL["S1_junction_length"], SPL["S2_junction_width"], SPL["S3_junction_thickness"]
+        bay_back = D - WALL
+        spl_kb_tail = kb_port_y + CAB["C11_kb_plug_length"]                       # Joro plug's soft tail ends here
+        spl_kb_run_y = spl_kb_tail + _R                                          # Joro branch runs sideways here
+        spl_jc = (kb_port - _R - 25.0 - _jl / 2, bay_back - _R - _rs - 1.0, GROOVE_BASE + _jt / 2)   # junction centre
+        spl_j = (_jl, _jw, _jt)
+        spl_trunk_x = spl_jc[0] - _jl / 2 - 2.0 - _R                             # trunk goes out here
+        _w = max(CAB["C9_tp_far_plug_width"], 2 * _rs) + 2 * CABLE_CLR
+        kb_window = (spl_trunk_x - _w / 2, spl_trunk_x + _w / 2, GROOVE_BASE,
+                     GROOVE_BASE + max(CAB["C10_tp_far_plug_thickness"], 2 * _rs) + 2 * CABLE_CLR)
+        bay_box = (kb_window[0] - 4.0, min(kb_jx1 - 2.0, W - WALL - 1.0), kb_tb + 0.3, bay_back)
+        lid_box = (bay_box[0] - COVER_LEDGE, bay_box[1] + COVER_LEDGE, kb_tb + KB_GAP, bay_back + COVER_LEDGE)
 else:
     kb_window = tp_notch = groove = None
 
@@ -594,6 +620,9 @@ def summary():
                                               f"  (both cables)"))
         rows.insert(-3, ("trackpad plug notch x / y", f"{tp_notch[0]:.1f}..{tp_notch[1]:.1f} / "
                                                      f"{tp_notch[2]:.1f}..{tp_notch[3]:.1f} ({_ct})"))
+        if HAS_SPLITTER:
+            rows.insert(-3, ("1-to-2 cable", f"junction at x {spl_jc[0]:.0f} in a {bay_box[1] - bay_box[0]:.0f} x "
+                                            f"{bay_box[3] - bay_box[2]:.0f} bay under a lid; trunk out at x {spl_trunk_x:.0f}"))
         if TP_STRAIGHT:
             rows.insert(-3, ("trackpad cable", f"straight plug, S-bend R{CABLE_BEND_R:.0f} over {tp_s_len:.1f}, "
                                               f"trackpad -> Joro {tp_mid_gap:.1f}; groove turns R{GROOVE_TURN_R:.0f}"))

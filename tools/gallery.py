@@ -31,6 +31,8 @@ def parts():
     top, tray = Dk.top_case(), Dk.cover()
     if getattr(P, "HAS_SLOT_COVER", False):              # show the plug cover plate in place
         top = top.fuse(Dk.slot_cover()).clean()
+    if getattr(P, "HAS_SPLITTER", False):                # and the cable bay lid
+        top = top.fuse(Dk.bay_lid()).clean()
     kb, caps, tp = Dk.keyboard(), Dk.keycaps(), Dk.trackpad()
     return top, tray, kb, caps, tp
 
@@ -62,7 +64,7 @@ def jobs_lid():
     J["04_left_side"] = lambda: render([(top, GREY, 1, True), (tray, GREY2, 1, True)] + dev, png("04_left_side"),
                                        dict(pos=(-500, cy, 10), target=(0, cy, 10), ortho=34, up=(0, 0, 1)), size=(2400, 320))
     J["05_top_plan"] = lambda: render([(top, BLACK), (tray, BLACK2)] + dev, png("05_top_plan"),
-                                      dict(pos=(cx, cy, 600), target=(cx, cy, 0), ortho=270, up=(0, 1, 0)))
+                                      dict(pos=(cx, cy, 600), target=(cx, cy, 0), ortho=max(P.W, P.D) + 15, up=(0, 1, 0)))
     J["06_bottom"] = lambda: render([(tray, GREY2, 1, True), (top, GREY, 1, True)], png("06_bottom"),
                                     dict(pos=(cx - 260, -320, -200), target=(cx, cy, 5), fov=30))
 
@@ -81,11 +83,11 @@ def jobs_lid():
                                            dict(pos=(cx + 200, -230, -330), target=(cx, cy, 8), fov=30))
     J["11_lid_underside_plan"] = lambda: render([(top, GREY, 1, True)] + [(h, SPR) for h in Dk.springs_only()],
                                                 png("11_lid_underside_plan"),
-                                                dict(pos=(cx, cy, -600), target=(cx, cy, 0), ortho=270, up=(0, 1, 0)))
+                                                dict(pos=(cx, cy, -600), target=(cx, cy, 0), ortho=max(P.W, P.D) + 15, up=(0, 1, 0)))
     J["12_tray_top"] = lambda: render([(tray, GREY2, 1, True)], png("12_tray_top"),
                                       dict(pos=(cx - 220, -280, 260), target=(cx, cy, 0), fov=30))
     J["13_tray_bottom"] = lambda: render([(tray, GREY2, 1, True)], png("13_tray_bottom"),
-                                         dict(pos=(cx, cy, -600), target=(cx, cy, 0), ortho=270, up=(0, 1, 0)))
+                                         dict(pos=(cx, cy, -600), target=(cx, cy, 0), ortho=max(P.W, P.D) + 15, up=(0, 1, 0)))
 
     # ---------------- opening sequence (both devices stay in the lid, held by the springs)
     def opened(name, ang):
@@ -283,7 +285,7 @@ def jobs_dock():
     J["04_left_side"] = lambda: render([(top, GREY, 1, True)] + dev, png("04_left_side"),
                                        dict(pos=(-500, cy, 10), target=(0, cy, 10), ortho=34, up=(0, 0, 1)), size=(2400, 320))
     J["05_top_plan"] = lambda: render([(top, BLACK)] + dev, png("05_top_plan"),
-                                      dict(pos=(cx, cy, 600), target=(cx, cy, 0), ortho=270, up=(0, 1, 0)))
+                                      dict(pos=(cx, cy, 600), target=(cx, cy, 0), ortho=max(P.W, P.D) + 15, up=(0, 1, 0)))
     J["06_bottom"] = lambda: render([(top, GREY, 1, True), (kb, KB), (tp, TP)], png("06_bottom"),
                                     dict(pos=(cx - 260, -320, -200), target=(cx, cy, 5), fov=30))
     J["07_drop_in"] = lambda: render([(top, GREY, 1, True), (lift(kb, 45), KB), (lift(caps, 45), CAPS),
@@ -295,11 +297,11 @@ def jobs_dock():
     J["09_dock_empty"] = lambda: render([(top, GREY, 1, True)], png("09_dock_empty"),
                                         dict(pos=(cx - 220, -260, 300), target=(cx, cy, 0), fov=30))
     J["10_dock_plan"] = lambda: render([(top, GREY, 1, True)], png("10_dock_plan"),
-                                       dict(pos=(cx, cy, 600), target=(cx, cy, 0), ortho=270, up=(0, 1, 0)))
+                                       dict(pos=(cx, cy, 600), target=(cx, cy, 0), ortho=max(P.W, P.D) + 15, up=(0, 1, 0)))
     J["11_dock_underside"] = lambda: render([(top, GREY, 1, True)], png("11_dock_underside"),
                                             dict(pos=(cx + 150, -250, -330), target=(cx, cy, 5), fov=30))
     J["12_dock_underside_plan"] = lambda: render([(top, GREY, 1, True)], png("12_dock_underside_plan"),
-                                                 dict(pos=(cx, cy, -600), target=(cx, cy, 0), ortho=270, up=(0, 1, 0)))
+                                                 dict(pos=(cx, cy, -600), target=(cx, cy, 0), ortho=max(P.W, P.D) + 15, up=(0, 1, 0)))
     J["13_dock_black"] = lambda: render([(top, BLACK, 1, True)], png("13_dock_black"),
                                         dict(pos=(cx + 240, -250, 260), target=(cx, cy, 0), fov=30))
 
@@ -319,7 +321,7 @@ def jobs_dock():
         J["15_tp_springs"] = tp_springs
     if P.CABLES:
         J["14_cable_xray"] = lambda: render([(top, GREY, 0.35), (kb, KB, 0.25), (tp, TP, 0.35)] + cab, png("14_cable_xray"),
-                                            dict(pos=(cx, cy, 600), target=(cx, cy, 0), ortho=280, up=(0, 1, 0)),
+                                            dict(pos=(cx, cy, 600), target=(cx, cy, 0), ortho=max(P.W, P.D) + 15, up=(0, 1, 0)),
                                             size=(1500, 1300))
         J["15_cable_path"] = lambda: render([(top, GREY, 1, True)] + cab, png("15_cable_path"),
                                             dict(pos=(-120, -200, 260), target=(cx - 40, cy + 20, 0), fov=30))
@@ -395,6 +397,14 @@ def jobs_dock():
             + [(c, CAB) for c in Dk.cables()[3:4]] + cvr,
             png("26_tp_cable_notch"), dict(pos=((nx0 + nx1) / 2 - 110, ny1 + 150, 150),
                                            target=((nx0 + nx1) / 2 - 20, ny0 - 10, 12), fov=32))
+
+        if P.HAS_SPLITTER:
+            bx0, bx1, by0, by1 = P.bay_box
+            J["27_cable_bay"] = lambda: render(              # lid lifted: Joro plug, junction, trunk
+                [(bare, GREY, 1, True), (kb, KB), (caps, CAPS), (lift(Dk.bay_lid(), 40), GREY2)]
+                + ([(Dk.slot_cover(), GREY)] if P.HAS_SLOT_COVER else []) + [(c, CAB) for c in Dk.cables()],
+                png("27_cable_bay"), dict(pos=((bx0 + bx1) / 2 - 60, by1 + 150, 170),
+                                          target=((bx0 + bx1) / 2, (by0 + by1) / 2, 8), fov=32))
 
         def drop_section():
             x = sum(P.tp_drop) / 2
