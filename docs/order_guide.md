@@ -4,7 +4,7 @@
 
 **推荐：JLC3DP（嘉立创 3D 打印），MJF 尼龙 PA12（HP）。** 理由如下：
 
-- **能整块打印**。MJF PA12 的最大打印尺寸是 370 × 276 × 360 mm（[JLC3DP 设计规范](https://jlc3dp.com/help/article/3D-Printing-Design-Guideline)）。主板约 296 × 312 × 23，一次就能打完（立着放进打印仓），不需要拆成小块再拼接。
+- **能整块打印**。MJF PA12 的最大打印尺寸是 370 × 276 × 360 mm（[JLC3DP 设计规范](https://jlc3dp.com/help/article/3D-Printing-Design-Guideline)）。主板约 304 × 312 × 23，一次就能打完（立着放进打印仓），不需要拆成小块再拼接。
 - **尼龙韧性好**。不怕磕碰，口袋边沿和走线通道上面的薄边也不容易断。
 - **公差有余量**。官方公差是 100 mm 以内 ±0.3 mm，超过 100 mm 为 ±0.4%（[PA12-HP 材料页](https://jlc3dp.com/help/article/200-PA12-HP-Nylon)）。`check.py` 按这个最坏情况核算过：键帽、触控板、键盘四周都还留有间隙。
 

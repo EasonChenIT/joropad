@@ -231,6 +231,15 @@ if _fr and _bk:
     _phi = math.atan((_hf - _hb) / (_yb - _yf))
 else:
     _yf, _hf, _yb, _hb, _phi = 0.0, 0.0, KB_D, 0.0, 0.0
+KB_TOTAL_H = M.get("K21_joro_total_height")   # desk -> top of the highest key cap, the Joro on its own feet
+if KB_TOTAL_H:
+    # K21 is the reliable number (one reading over everything); the key cap height above the plate follows from it.
+    # The highest cap is the back row, K9 in front of the back edge, where the top plate stands this high:
+    _u = KB_D - KF_INSET[3]
+    _plate_z = (_hf - (_u - _yf) * math.tan(_phi)) + (KB_FRONT_H + _u * math.tan(ka)) * math.cos(_phi)
+    _k10 = KB_TOTAL_H - _plate_z
+    KEYCAP_H = _k10 - M["K12_frame_above_plate"]
+    KEY_TRAVEL = _k10 - M["K11_keycap_above_plate_pressed"]
 TP_STRAIGHT = ONE_PIECE and CABLES and DEVICES_FLAT and _ct == "straight"
 HAS_SLOT_COVER = TP_STRAIGHT and SLOT_COVER
 HAS_SPLITTER = TP_STRAIGHT and SPLITTER

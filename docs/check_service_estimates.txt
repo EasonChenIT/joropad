@@ -1,5 +1,5 @@
 == layout
-  deck W x D                       296.4 x 312.3
+  deck W x D                       304.4 x 312.3
   deck height front / back         10.00 / 22.98  (slope 2.38 deg)
   Joro own wedge / tilt on desk    2.89 / 0.51 deg
   Joro plan depth (tilted)         113.12  (footprint 113.0)
@@ -9,12 +9,12 @@
   channel width                    34.28
   seam rib centre ys / bay         156.94 / 158.44..274.35
   rear zone (bay -> outside)       37.90
-  key cap proud of the deck        0.90 (pressed: -0.30)
+  key cap proud of the deck        1.49 (pressed: -0.30)
   Joro top below the deck          0.30; opening gap 0.8 (front 0.3 + lean); no springs
   divider between the openings     38.48
-  back window x / z                168.0..182.4 / 1.2..9.7  (both cables)
-  trackpad plug notch x / y        141.2..155.2 / 119.0..140.4 (straight)
-  1-to-2 cable                     junction at x 207 in a 127 x 38 bay under a lid; trunk out at x 175
+  back window x / z                176.0..190.4 / 1.2..9.7  (both cables)
+  trackpad plug notch x / y        145.2..159.2 / 119.0..140.4 (straight)
+  1-to-2 cable                     junction at x 215 in a 127 x 38 bay under a lid; trunk out at x 183
   trackpad cable                   straight plug, S-bend R15 over 17.5, trackpad -> Joro 39.0; groove turns R25
   devices lie flat                 Joro on its feet on a flat floor at z 6.08; trackpad tilt 0.61 deg on its own floor
   profile                          service  (measurements NOT confirmed: estimates)
@@ -24,7 +24,7 @@
   FAIL measurements.json confirmed (real caliper readings, not estimates)  -> order files are blocked until this passes
   ok   Joro USB-C port face: back (the layout routes it from the back face)
 == solids
-  ok   dock: valid single solid, 817.9 cm3
+  ok   dock: valid single solid, 847.2 cm3
   info one printed part: nothing to join, no screws, clips or glue
   ok   dock: no sealed cavities (trapped powder): 0 found
 == device fit (interference volume, mm3)
@@ -33,6 +33,7 @@
   ok   trackpad vs dock: 0.00 (all of it is crush-rib / spring preload: 0.00)
 == clearances (mm)
   ok   Joro stands on its 4 feet on its flat floor (z 6.08): gap 0.056
+  ok   Joro total height in the model (feet + body + key caps): 16.54 (measured K21 16.5; key caps 1.79 above the plate)
   ok   trackpad lies on its floor (tilted 0.61 deg to match the deck): gap 0.020
   ok   glass below the deck top at its front edge: 0.300 (target 0.3)
   ok   glass below the deck top at its back edge: 0.300 (target 0.3)
@@ -40,14 +41,14 @@
   ok   Joro top plate below the deck top at its back edge: 0.300 (target 0.3)
   ok   Joro -> opening edges (visible gap): 0.360 at the front datum, 0.8 at the sides / back
   ok   trackpad -> opening edges (visible gap): 0.486
-  info key caps 0.90 above the deck top (1.2 above the Joro's plate, plate 0.3 below the deck)
+  info key caps 1.49 above the deck top (1.79 above the Joro's plate, plate 0.3 below the deck)
   ok   deck height at the back edge: 22.98 (<= 24)
   ok   wedge: front edge 10.00 (wrist rest, >= 10), back 22.98, slope 2.38 deg
 == one-piece dock: devices drop in from the top, push out from below
   ok   Joro lifts straight out past the lips: +1 0.00, +3 0.00, +6 0.00, +10 0.00, +20 0.00 mm3
   ok   trackpad lifts straight out past the lips: +1 0.00, +3 0.00, +6 0.00, +10 0.00, +20 0.00 mm3
-  ok   Joro push-out hole 20 x 50 at (82, 215): clear up to the device (7.7 above the desk), finger reaches it
-  ok   trackpad push-out hole 20 x 50 at (181, 62): clear up to the device (4.2 above the desk), finger reaches it
+  ok   Joro push-out hole 20 x 50 at (84, 215): clear up to the device (7.7 above the desk), finger reaches it
+  ok   trackpad push-out hole 20 x 50 at (185, 62): clear up to the device (4.2 above the desk), finger reaches it
 == plain pockets (no springs): the devices just sit in them
   info Joro: 0.8 gap at the sides and back of its opening, front against the divider; trackpad: 0.5 all round. Play = up to twice that, minus the print's tolerance
 == charging cables, hidden (plug envelopes from measurements.json: cables)
@@ -57,8 +58,8 @@
   ok   trackpad cable vs dock / Joro / trackpad: 0.00 / 0.00 / 0.00 mm3
   ok   trackpad plug lifts straight out of its open-top notch (the trackpad comes out with the cable still in): +1 0.00, +3 0.00, +6 0.00, +10 0.00, +20 0.00 mm3
   ok   Joro plug pulls straight back into the bay: +2 0.00, +5 0.00, +10 0.00 mm3
-  ok   ONE window in the back face for both cables: 14.4 x 8.5, x 168.0..182.4 (the trackpad cable runs under the Joro plug)
-  ok   trackpad cable hidden: covered from above at 915 of 915 points along its path (the plug too: under the cover plate)
+  ok   ONE window in the back face for both cables: 14.4 x 8.5, x 176.0..190.4 (the trackpad cable runs under the Joro plug)
+  ok   trackpad cable hidden: covered from above at 910 of 910 points along its path (the plug too: under the cover plate)
   ok   cover plate: valid single solid, 0.62 cm3, 1.80 thick
   ok   cover plate vs dock: 0.74 mm3 (only its two friction bumps)
   ok   cover plate clear of the plug, cable and trackpad: 0.00 mm3
@@ -70,21 +71,21 @@
   ok   bay lid clear of the Joro, its plug and both cables: 0.00 mm3
   ok   bay lid flush with the deck: 0.000
   ok   junction 30 x 14 x 9 sits in the bay (127 x 38, 18.1 tall)
-  ok   trackpad branch: 400 mm long, the route needs 275; 125 mm to coil up in the bay
+  ok   trackpad branch: 400 mm long, the route needs 279; 121 mm to coil up in the bay
   ok   Joro branch: 400 mm long, the route needs 50; 350 mm to coil up in the bay
   info the WIRED switch on the Joro's back is under the lid too
   ok   trackpad cable: straight plug in an open-top slot 14.0 x 21.5, then an S-bend of radius 15 over 17.5 mm in a tunnel under the divider, turns of radius 25 under the Joro; no bend tighter than 15 mm (3.8 x cable)
   ok   deck skin over the channel under the divider: 2.24 (>= 1.5)
   ok   cable groove in the Joro's floor: 5.0 wide x 4.9 deep for a 4.0 cable, 1.2 of solid under it
-  ok   window on the flat part of the back face (168.0..182.4 within 10.0..286.4)
+  ok   window on the flat part of the back face (176.0..190.4 within 10.0..294.4)
   ok   bottom is one flat face: 1 face(s), 2 holes (the 2 push-out holes), no grooves
 == one-piece parts vs bureau build volume 370 x 276 x 360
-  ok   dock: 296.4 x 312.3 x 22.9 fits (5 mm margin, any orientation)
+  ok   dock: 304.4 x 312.3 x 22.9 fits (5 mm margin, any orientation)
 == bureau tolerance budget (worst case +/-0.4% of length, JLC3DP MJF spec)
-  ok   Joro -> opening edge, sides: 0.80 nominal, 0.22 worst case (needs >= 0.15)
+  ok   Joro -> opening edge, sides: 0.80 nominal, 0.20 worst case (needs >= 0.15)
   ok   Joro -> opening, front + back together: 1.10 nominal, 0.64 worst case (needs >= 0.15)
   ok   trackpad -> opening edge: 0.50 nominal, 0.18 worst case (needs >= 0.10)
 == mass
-  info solid MJF PA12 826 g (826 g); with devices (374 + 230 g) about 1.43 kg
+  info solid MJF PA12 856 g (856 g); with devices (374 + 230 g) about 1.46 kg
 
 FAILED: measurements.json confirmed (real caliper readings, not estimates)  -> order files are blocked until this passes

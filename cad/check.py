@@ -80,6 +80,10 @@ def main():
     if P.DEVICES_FLAT:
         d = kb.distance_to(top)
         line(d < 0.15, f"Joro stands on its {len(P.kb_feet)} feet on its flat floor (z {P.KB_FLOOR:.2f}): gap {d:.3f}")
+        if P.KB_TOTAL_H:   # the one overall reading the user gave: desk -> highest key cap, feet included
+            tot = caps.bounding_box().max.Z - kb.bounding_box().min.Z
+            line(abs(tot - P.KB_TOTAL_H) < 0.1, f"Joro total height in the model (feet + body + key caps): {tot:.2f} "
+                                               f"(measured K21 {P.KB_TOTAL_H}; key caps {P.KEYCAP_H:.2f} above the plate)")
         d = tp.distance_to(top)
         line(d < 0.05, f"trackpad lies on its floor (tilted {math.degrees(P.pt):.2f} deg to match the deck): gap {d:.3f}")
     elif P.kb_posts:
@@ -119,7 +123,7 @@ def main():
         d = caps.distance_to(top); line(d > P.KEY_CLR - 0.05, f"key caps -> opening edge: {d:.3f}")
     proud = P.KEYCAP_H - P.KB_SKIN
     if P.ONE_PIECE:   # open pocket: the deck edge is outside the Joro's frame, away from the keys
-        note(f"key caps {proud:.2f} above the deck top ({P.KEYCAP_H} above the Joro's plate, plate {P.KB_SKIN} below the deck)")
+        note(f"key caps {proud:.2f} above the deck top ({P.KEYCAP_H:.2f} above the Joro's plate, plate {P.KB_SKIN} below the deck)")
     else:
         line(proud - P.KEY_TRAVEL >= 0.3, f"key cap still {proud - P.KEY_TRAVEL:.2f} proud of the deck when pressed "
              f"(cap {P.KEYCAP_H}, panel {P.KB_SKIN}, travel {P.KEY_TRAVEL}); needs >= 0.3")
