@@ -69,11 +69,13 @@ FOOT_MARGIN = 3.0                         # (posts under the feet: only when DEV
 DEVICES_FLAT = ONE_PIECE                  # like the Taobao stand: both devices lie flat in their pockets and the
                                           #   deck slope follows them (the Joro on its own feet on a flat floor)
 GROOVE_BASE = 1.2                         # solid left under the cable groove (the bottom stays one flat face)
+CABLE_BEND_R = 15.0                       # smallest bend radius the trackpad cable is given (durability)
+GROOVE_TURN_R = 25.0                      # radius of the groove's two turns under the Joro
 CABLE_CLR = 1.0                           # gap around every plug housing
 # ======================================================================================
 # Shell and structure            (service value if different, else fdm value)
 # ======================================================================================
-DECK_FRONT_H = 12.0 if LID else None   # wedge: deck height at the front edge (wrist rest). The back height and the
+DECK_FRONT_H = 12.0 if LID else (10.0 if ONE_PIECE else None)   # wedge: deck height at the front edge (wrist rest). The back height and the
                                        #   slope follow from the Joro (it must still fit at the back). None = flat deck
                                        #   (one-piece / DEVICES_FLAT: None = as low as the devices allow; a number
                                        #   raises the whole deck, front and back alike)
@@ -213,6 +215,30 @@ cab_groove_w = cab_d + 1.5           # closed channel under the divider
 # housing after its bend (straight). The groove is centred there, but never in front of the pocket wall.
 _g_rel = CAB["C4_tp_plug_depth"] / 2 if _ct == "elbow" else CAB["C4_tp_plug_depth"] + cab_d
 _g0_rel = max(TP_RING[3] + RING_T, _g_rel - cab_groove_w / 2)
+# DEVICES_FLAT: the Joro rests on its feet on a flat floor, so its body bottom rises toward the front by the feet's angle
+_fr = [f for f in KB_FEET if f["y0"] < KB_D / 2]
+_bk = [f for f in KB_FEET if f["y0"] >= KB_D / 2]
+_mean = lambda v: sum(v) / len(v)
+if _fr and _bk:
+    _yf, _hf = _mean([(f["y0"] + f["y1"]) / 2 for f in _fr]), _mean([f["h"] for f in _fr])
+    _yb, _hb = _mean([(f["y0"] + f["y1"]) / 2 for f in _bk]), _mean([f["h"] for f in _bk])
+    _phi = math.atan((_hf - _hb) / (_yb - _yf))
+else:
+    _yf, _hf, _yb, _hb, _phi = 0.0, 0.0, KB_D, 0.0, 0.0
+TP_STRAIGHT = ONE_PIECE and CABLES and DEVICES_FLAT and _ct == "straight"
+if TP_STRAIGHT:
+    # straight route: the plug points straight back from the trackpad (open-top slot), then the cable eases down in
+    # an S-bend (radius CABLE_BEND_R) inside a short tunnel under the divider to the groove in the Joro's floor.
+    # Find the trackpad -> Joro gap that fits plug + S-bend (the port height depends on the gap through the slope).
+    _th = ka - _phi
+    _zg = GROOVE_BASE + cab_d / 2 + 0.1                              # cable centre in the groove
+    _deck_kf = GROOVE_BASE + cab_d + 0.6 + _hf + KB_FRONT_H + KB_SKIN  # deck top over the Joro's front edge
+    tp_mid_gap = 30.0
+    for _ in range(30):
+        _pz = _deck_kf - tp_mid_gap * math.tan(_th) - TP_DROP - TP_BACK_H + TP_PORT_Z
+        _drop = max(0.0, _pz - _zg)
+        tp_s_len = 2 * math.sqrt(CABLE_BEND_R ** 2 - (CABLE_BEND_R - min(_drop, 2 * CABLE_BEND_R) / 2) ** 2)
+        tp_mid_gap = CAB["C4_tp_plug_depth"] + CABLE_CLR + tp_s_len + 0.5
 if PORTS:                            # cable channel width
     CW = max(PLUG_HEAD + 0.5 - tp_ring_out, sock_w + 2 * SOCK_CLR)
 elif ONE_PIECE:                      # hollow under the divider so the strip between the openings is DIVIDER wide
@@ -220,6 +246,8 @@ elif ONE_PIECE:                      # hollow under the divider so the strip bet
     if CABLES:                       # ... and the trackpad's cable groove + plug notch (>= 1 mm wall to the Joro)
         CW = max(CW, cab_groove_w, _g0_rel + cab_groove_w + 1.0 - (TP_RING[3] + RING_T + SEAM_RIB),
                  tp_plug_depth + CABLE_CLR + 1.0 - (TP_RING[3] + RING_T + SEAM_RIB))
+        if TP_STRAIGHT:              # room for the straight plug and the S-bend between trackpad and Joro
+            CW = max(CW, tp_mid_gap - (TP_RING[3] + RING_T + SEAM_RIB))
 else:
     CW = 0.0
 
@@ -240,16 +268,6 @@ def _stack(th, h_f):
 
 _z_floor = COVER_T + KB_PAD                              # the Joro's back-bottom edge may come down to here
 if DEVICES_FLAT:
-    # the Joro rests on its feet on a flat floor: its body bottom rises toward the front by the feet's angle
-    _fr = [f for f in KB_FEET if f["y0"] < KB_D / 2]
-    _bk = [f for f in KB_FEET if f["y0"] >= KB_D / 2]
-    _mean = lambda v: sum(v) / len(v)
-    if _fr and _bk:
-        _yf, _hf = _mean([(f["y0"] + f["y1"]) / 2 for f in _fr]), _mean([f["h"] for f in _fr])
-        _yb, _hb = _mean([(f["y0"] + f["y1"]) / 2 for f in _bk]), _mean([f["h"] for f in _bk])
-        _phi = math.atan((_hf - _hb) / (_yb - _yf))
-    else:
-        _yb, _hb, _phi = KB_D, 0.0, 0.0
     theta = ka - _phi                                    # deck slope = the Joro's top slope as it sits on a desk
     # floor under the Joro: high enough for the cable groove below it
     _kb_floor = (GROOVE_BASE + cab_d + 0.6) if CABLES else COVER_T
@@ -486,7 +504,29 @@ if CABLES:
     _plug_lo = kb_port_z - CAB["C2_kb_plug_thickness"] / 2 - (D - kb_port_y) * math.sin(pk)
     _plug_hi = kb_port_z + CAB["C2_kb_plug_thickness"] / 2
     lane_x = sum(tp_drop) / 2                                                          # under the Joro's front
-    if DEVICES_FLAT:
+    if TP_STRAIGHT:
+        # plug slot (open top) right behind the glass, then a plug-sized tunnel under the divider (the S-bend is in
+        # it, and the plug end of the cable can be pushed through it), then the groove in the Joro's floor:
+        # straight back, a wide turn toward the right under the Joro's front, a wide turn back, straight out under
+        # the Joro's own plug through the back window
+        _pw = CAB["C6_tp_plug_reach_cable_side"] + CAB["C7_tp_plug_reach_other_side"]
+        _x0, _x1 = tp_port - _pw / 2 - CABLE_CLR, tp_port + _pw / 2 + CABLE_CLR
+        _pe = tp_port_y + CAB["C4_tp_plug_depth"] + _t2 * math.sin(pt)                  # plug end (soft tail)
+        tp_notch = (_x0, _x1, tp_gy1 - 0.5, _pe + CABLE_CLR, tp_port_z - _t2 - CAB["C4_tp_plug_depth"] * math.sin(pt)
+                    - CABLE_CLR)                                                         # open-top slot
+        groove = (_pe - 1.0, kb_y0 + 0.5)                                                # tunnel y range
+        groove_hi = tp_port_z + _t2 + CABLE_CLR                                          # tunnel top
+        tp_drop = (_x0, _x1)                                                             # tunnel x range
+        tp_plug_end_y = _pe
+        groove_w = cab_d + 1.0
+        lane_x = tp_port
+        tp_exit_x = kb_port
+        lane_turn_y = kb_y0 + GROOVE_TURN_R + 6.0                                        # the run across
+        tp_exit_z = GROOVE_BASE + _r + 0.1
+        _z0 = GROOVE_BASE
+        if abs(tp_exit_x - lane_x) < 2 * GROOVE_TURN_R:
+            raise ValueError("trackpad port and Joro port too close in x for two wide turns")
+    elif DEVICES_FLAT:
         # groove in the Joro's floor: straight back from the channel under the divider, across, and out under
         # the Joro's own plug (the Taobao stand's "upper half: keyboard port / lower half: cable" window)
         groove_w = cab_d + 1.0
@@ -546,7 +586,10 @@ def summary():
                                               f"  (both cables)"))
         rows.insert(-3, ("trackpad plug notch x / y", f"{tp_notch[0]:.1f}..{tp_notch[1]:.1f} / "
                                                      f"{tp_notch[2]:.1f}..{tp_notch[3]:.1f} ({_ct})"))
-        if DEVICES_FLAT:
+        if TP_STRAIGHT:
+            rows.insert(-3, ("trackpad cable", f"straight plug, S-bend R{CABLE_BEND_R:.0f} over {tp_s_len:.1f}, "
+                                              f"trackpad -> Joro {tp_mid_gap:.1f}; groove turns R{GROOVE_TURN_R:.0f}"))
+        elif DEVICES_FLAT:
             rows.insert(-3, ("trackpad cable", f"groove {groove_w:.1f} wide, {KB_FLOOR - GROOVE_BASE:.1f} deep in the "
                                               f"Joro's floor; lane x {lane_x:.1f}, out at x {tp_exit_x:.1f}"))
         else:

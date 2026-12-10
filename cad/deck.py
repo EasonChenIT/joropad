@@ -300,6 +300,8 @@ def kb_cable_cuts():
     y0 = P.kb_tb - 1.0
     win = Pos(0, P.D + 1.0, 0) * extrude(Plane.XZ * rrect(x0, z0, x1, z1, 3.0), P.D + 1.0 - y0)   # toward -y
     w, zb, zt = P.groove_w, P.GROOVE_BASE, P.KB_FLOOR + 0.01
+    if P.TP_STRAIGHT:          # wide turns only: no sharp bend anywhere along the cable
+        return [win, prism(groove_strip(tp_groove_path(), P.GROOVE_TURN_R, w), zb, zt)]
     lx, ex, yt = P.lane_x, P.tp_exit_x, P.lane_turn_y
     groove = [box(lx - w / 2, lx + w / 2, P.groove[0], yt + w / 2, zb, zt),                   # straight back
               box(min(lx, ex) - w / 2, max(lx, ex) + w / 2, yt - w / 2, yt + w / 2, zb, zt),  # across
@@ -307,11 +309,55 @@ def kb_cable_cuts():
     return [win] + groove
 
 
+def groove_strip(path, R, w):
+    """2D strip of width w along an axis-aligned polyline with 90-degree turns rounded to radius R."""
+    pts = [Vector(*q) for q in path]
+    faces, starts = [], [pts[0]]
+    for i in range(1, len(pts) - 1):
+        a, b, c = pts[i - 1], pts[i], pts[i + 1]
+        u, v = (b - a).normalized(), (c - b).normalized()
+        p0, p1 = b - u * R, b + v * R                     # the turn starts / ends here
+        ctr = p0 + v * R
+        ring = Pos(ctr.X, ctr.Y) * (Circle(R + w / 2) - Circle(R - w / 2))
+        box_ = rect(min(b.X, ctr.X) - w, min(b.Y, ctr.Y) - w, max(b.X, ctr.X) + w, max(b.Y, ctr.Y) + w)
+        quad = rect(min(b.X, ctr.X), min(b.Y, ctr.Y), max(b.X, ctr.X), max(b.Y, ctr.Y))
+        faces.append(ring & (box_ & _grow_quad(quad, b, ctr, w)))
+        faces.append(_seg(starts[-1], p0, w))
+        starts.append(p1)
+    faces.append(_seg(starts[-1], pts[-1], w))
+    return Sketch() + [f for f in faces if f is not None]
+
+
+def _seg(a, b, w):
+    if (b - a).length < 1e-6:
+        return None
+    return rect(min(a.X, b.X) - (w / 2 if a.X == b.X else 0), min(a.Y, b.Y) - (w / 2 if a.Y == b.Y else 0),
+                max(a.X, b.X) + (w / 2 if a.X == b.X else 0), max(a.Y, b.Y) + (w / 2 if a.Y == b.Y else 0))
+
+
+def _grow_quad(quad, corner, ctr, w):
+    """The quarter between the turn's centre and its corner, grown by w on the corner's two outer sides."""
+    x0, x1 = sorted((corner.X, ctr.X))
+    y0, y1 = sorted((corner.Y, ctr.Y))
+    x0, x1 = (x0 - w, x1) if corner.X < ctr.X else (x0, x1 + w)
+    y0, y1 = (y0 - w, y1) if corner.Y < ctr.Y else (y0, y1 + w)
+    return rect(x0, y0, x1, y1)
+
+
+def tp_groove_path():
+    """Centre line of the trackpad cable's groove in the Joro's floor (straight route)."""
+    yt = P.lane_turn_y
+    return [(P.lane_x, P.groove[1] - 2.0), (P.lane_x, yt), (P.tp_exit_x, yt), (P.tp_exit_x, P.D + 1.0)]
+
+
 def tp_cable_cuts():
     """Trackpad: open-top notch behind the glass for the plug; next to it a channel under the divider skin (closed
     on top, open toward the Joro pocket) where the cable drops to the floor and passes under the Joro's front."""
     x0, x1, y0, y1, zb = P.tp_notch
     notch = box(x0, x1, y0, y1, zb, P.H + 1.0)
+    if P.TP_STRAIGHT:          # plug slot open on top, then a plug-sized tunnel under the divider down to the groove
+        tunnel = box(x0, x1, P.groove[0], P.groove[1], P.GROOVE_BASE, P.groove_hi)
+        return [notch, tunnel]
     d0, d1 = P.tp_drop
     drop = box(d0, d1, P.groove[0], P.kb_y0 + 0.5, P.GROOVE_BASE if P.DEVICES_FLAT else P.COVER_T, P.groove_hi)
     return [notch, drop]
@@ -364,7 +410,35 @@ def _cables():
     xe = head[-1][0]
     ys = P.kb_y0 + r + 0.6                                    # under the Joro's front edge
     yt = P.lane_turn_y
-    if P.DEVICES_FLAT:                                        # in the groove in the Joro's floor
+    if P.TP_STRAIGHT:                                         # straight plug, S-bend down, wide turns
+        zg = P.GROOVE_BASE + r + 0.1
+        R, Rt = P.CABLE_BEND_R, P.GROOVE_TURN_R
+        y_pe = P.tp_plug_end_y - 1.0
+        drop = tz - zg
+        pts = [(P.tp_port, y_pe, tz)]
+        n = 12
+        for i in range(1, n + 1):                             # S-bend: two arcs of radius R
+            f = i / n
+            yy = y_pe + P.tp_s_len * f
+            zz = tz - drop * (0.5 - 0.5 * math.cos(math.pi * f))
+            pts.append((P.tp_port, yy, zz))
+        path = tp_groove_path()[1:]
+        (ax, ay), (bx, by_), (cx_, cy_) = [(q[0], q[1]) for q in path[:3]]
+        pts.append((ax, ay - Rt, zg))
+        for k in range(1, 7):                                 # first turn (toward the exit side)
+            t = math.pi / 2 * k / 6
+            sgn = 1 if bx > ax else -1
+            pts.append((ax + sgn * Rt * (1 - math.cos(t)), ay - Rt + Rt * math.sin(t), zg))
+        pts.append((bx - sgn * Rt, by_, zg))
+        for k in range(1, 7):                                 # second turn (back toward the window)
+            t = math.pi / 2 * k / 6
+            pts.append((bx - sgn * Rt + sgn * Rt * math.sin(t), by_ + Rt * (1 - math.cos(t)), zg))
+        pts.append((cx_, P.D + 45.0, zg))
+        tp_cab = _rod(pts, r)
+        tp_plug = tilt(box(P.tp_port - (C["C6_tp_plug_reach_cable_side"] + C["C7_tp_plug_reach_other_side"]) / 2,
+                           P.tp_port + (C["C6_tp_plug_reach_cable_side"] + C["C7_tp_plug_reach_other_side"]) / 2,
+                           y1 + e, y1 + C["C4_tp_plug_depth"], tz - t2 / 2, tz + t2 / 2), y1, tz, P.pt)
+    elif P.DEVICES_FLAT:                                      # in the groove in the Joro's floor
         zg = P.GROOVE_BASE + r + 0.1
         tp_cab = _rod(head + [(P.lane_x, yc, zg), (P.lane_x, yt, zg), (P.tp_exit_x, yt, zg),
                               (P.tp_exit_x, P.D + 45.0, zg)], r)

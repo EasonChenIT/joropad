@@ -307,9 +307,15 @@ def cables_report(top, kb, tp):
                 vis.append((round(q.X), round(q.Y)))
     line(not vis, f"trackpad cable hidden: covered from above at {pts - len(vis)} of {pts} points along its path"
          + (f"; visible at {vis[:5]}" if vis else "") + " (only the plug shows, in its notch)")
-    wall = P.kb_y0 - ny1
-    line(wall >= 0.95, f"trackpad plug notch {nx1 - nx0:.1f} x {ny1 - ny0:.1f} ({P.CAB['C3_tp_plug_type']} plug): "
-                       f"{wall:.2f} mm wall left to the Joro pocket (>= 1.0)")
+    if P.TP_STRAIGHT:
+        line(P.CABLE_BEND_R >= 3.5 * P.cab_d and P.GROOVE_TURN_R >= P.CABLE_BEND_R,
+             f"trackpad cable: straight plug in an open-top slot {nx1 - nx0:.1f} x {ny1 - ny0:.1f}, then an S-bend of "
+             f"radius {P.CABLE_BEND_R:.0f} over {P.tp_s_len:.1f} mm in a tunnel under the divider, turns of radius "
+             f"{P.GROOVE_TURN_R:.0f} under the Joro; no bend tighter than {P.CABLE_BEND_R:.0f} mm ({P.CABLE_BEND_R / P.cab_d:.1f} x cable)")
+    else:
+        wall = P.kb_y0 - ny1
+        line(wall >= 0.95, f"trackpad plug notch {nx1 - nx0:.1f} x {ny1 - ny0:.1f} ({P.CAB['C3_tp_plug_type']} plug): "
+                           f"{wall:.2f} mm wall left to the Joro pocket (>= 1.0)")
     skin = P.top_z(P.groove[0]) - P.groove_hi
     line(skin >= P.SKIN - 0.01, f"deck skin over the channel under the divider: {skin:.2f} (>= {P.SKIN})")
     if P.DEVICES_FLAT:
