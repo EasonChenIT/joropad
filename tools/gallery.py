@@ -322,14 +322,14 @@ def jobs_dock():
         J["15_cable_path"] = lambda: render([(top, GREY, 1, True)] + cab, png("15_cable_path"),
                                             dict(pos=(-120, -200, 260), target=(cx - 40, cy + 20, 0), fov=30))
 
-    def side_section():
-        y = P.kb_fy + 40.0
-        c = Dk.box(-1, 34, y, P.D + 1, -1, 30)
-        render([(top & c, GREY, 1, True), (kb & c, KB), (caps & c, CAPS)] + [(q & c, CAB) for q, _ in cab]
-               + [(h & c, SPR) for h in Dk.springs_only()],
-               png("16_side_section"), dict(pos=(14, y - 200, 10), target=(14, y, 10), ortho=26, up=(0, 0, 1)),
-               size=(1200, 900))
-    J["16_side_section"] = side_section
+    def under_section():                                  # across the Joro at mid-depth, round the cable lane
+        y = (P.kb_fy + P.kb_by) / 2
+        xc = P.lane_x if P.CABLES else P.W / 2
+        c = Dk.box(xc - 45, xc + 45, y, P.D + 1, -1, 30)
+        render([(top & c, GREY, 1, True), (kb & c, KB), (caps & c, CAPS)] + [(q & c, CAB) for q, _ in cab],
+               png("16_under_section"), dict(pos=(xc, y - 200, 9), target=(xc, y, 9), ortho=30, up=(0, 0, 1)),
+               size=(1600, 700))
+    J["16_under_section"] = under_section
 
     def back_section():
         x = P.kb_port
@@ -467,7 +467,7 @@ def drawings_dock():
             nx0, nx1, ny0, ny1, nzb = P.tp_notch
             s.dim(X(nx0), Y(ny1) - 26, X(nx1), Y(ny1) - 26, f"触控板插头缺口 {f(nx1 - nx0)} × {f(ny1 - ny0)}",
                   side=-1, size=15)
-            s.text(X(0), sy0 + side_h + 76, f"触控板插头缺口从顶面开到离桌面 {f(nzb)}。走线通道都在内部，"
+            s.text(X(0), sy0 + side_h + 76, f"触控板插头缺口从顶面开到离桌面 {f(nzb)}。线从缺口下去，走在键盘下面，"
                                             f"顶面和底面都看不到；出线口见部件图 2。", 15)
 
     views = [(png("v_dock_top"), ox, oy, tw, th, "俯视图（顶面朝上）"),

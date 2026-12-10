@@ -114,6 +114,9 @@ def _wedge(w, d, h_front, h_back, r, tilt):
 @lru_cache(None)
 def keyboard():
     k = _wedge(P.KB_W, P.KB_D, P.KB_FRONT_H, P.KB_BACK_H, P.KB_R, P.pk)
+    if P.KB_FEET:                                         # rubber pads under the body, square to its bottom
+        feet = [box(f["x0"], f["x1"], f["y0"], f["y1"], -f["h"], 0.01) for f in P.KB_FEET]
+        k = k.fuse(Rot(-math.degrees(P.pk), 0, 0) * feet[0].fuse(*feet[1:])).clean()
     return Pos(P.kb_x0 + P.KB_CLR, P.kb_fy, P.kb_z_fb) * k
 
 
@@ -282,17 +285,9 @@ def open_bottom():
 
 
 def kb_cable_cuts():
-    """Hidden channels under the rims beside and behind the Joro (open toward its pocket, so the cable is laid in
-    while the Joro is out), and ONE window through the back wall for both cables."""
-    sx0, sx1 = P.side_bay
-    bx0, bx1 = P.back_bay
-    # the side channel reaches into the (empty) pocket past the opening's corner radius, so the cable can turn the
-    # corner under the rim and no thin sliver is left where the channel meets the rounded corner
-    reach = P.KB_R + P.KB_GAP + 0.5
-    sx0, sx1 = (sx0, sx1 + reach) if P.TP_CABLE_SIDE == "left" else (sx0 - reach, sx1)
-    bays = (rect(sx0, P.kb_y0, sx1, P.kb_end) + rect(bx0, P.kb_tb - 1.0, bx1, P.kb_end)) & inner_outline()
+    """ONE window through the back wall for both cables: the Joro's plug and the trackpad cable beside / under it."""
     x0, x1, z0, z1 = P.kb_window
-    return [capped(bays, P.COVER_T, -P.SKIN), box(x0, x1, P.kb_end - 0.5, P.D + 1.0, z0, z1)]
+    return [box(x0, x1, P.kb_tb - 1.0, P.D + 1.0, z0, z1)]
 
 
 def tp_cable_cuts():
@@ -345,12 +340,10 @@ def _cables():
     else:                                                     # leaves the end of the housing, bends sideways
         head = [(P.tp_port, y1 + dep - 1.0, tz), (P.tp_port, yc - 2.0, tz), (P.tp_port + sg * 2.0 * P.cab_d, yc, tz)]
     xe = head[-1][0]
-    ys = P.kb_y0 + r + 0.6                                    # front strip of the Joro pocket, under its raised front
-    sx = sum(P.side_bay) / 2                                  # channel under the side rim
-    yb = P.kb_end - r - 0.5                                   # channel under the back rim
-    tp_cab = _rod(head + [(xe + sg * 10.0, yc, zf + 1.0), (xe + sg * 18.0, ys, zf), (sx, ys, zf),
-                          (sx, yb - 4.0, zf), (sx - sg * 4.0, yb, zf), (P.tp_exit_x, yb, zf),
-                          (P.tp_exit_x, P.D + 45.0, zf)], r)
+    ys = P.kb_y0 + r + 0.6                                    # under the Joro's front edge
+    yt = P.lane_turn_y
+    tp_cab = _rod(head + [(xe + sg * 10.0, yc, zf + 1.0), (P.lane_x, ys, zf), (P.lane_x, yt - 4.0, zf),
+                          (P.tp_exit_x, yt, zf), (P.tp_exit_x, P.D + 45.0, zf)], r)
     return (kb_plug, kb_cab, tp_plug, tp_cab)
 
 
@@ -646,8 +639,15 @@ def rail(x, y0, y1, ztop, width=2.0, zb=None):
 
 
 def kb_rail_solids():
-    y0 = P.kb_rail_y0 if P.CABLES else P.kb_fy + 3       # cables: the strip under the Joro's front stays free
-    r = [rail(x, y0, P.kb_end - 3, lambda y: P.kb_bottom(y) - P.KB_PAD) for x in P.kb_rails]
+    if P.kb_posts:                                        # the Joro stands on its feet: one post under each foot
+        out = []
+        for x0, x1, y0, y1, h in P.kb_posts:
+            q = rail((x0 + x1) / 2, y0, y1, lambda y, h=h: P.kb_foot_bottom(y, h) - 0.02, width=x1 - x0,
+                     zb=P.COVER_T - 0.2)
+            if q is not None:
+                out.append(q)
+        return out
+    r = [rail(x, P.kb_fy + 3, P.kb_end - 3, lambda y: P.kb_bottom(y) - P.KB_PAD) for x in P.kb_rails]
     return [q for q in r if q is not None]
 
 

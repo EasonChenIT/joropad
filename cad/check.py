@@ -77,8 +77,14 @@ def main():
         line(vt < 1.0 and vc < 1.0, f"{s['name']} socket body vs top / cover: {vt:.2f} / {vc:.2f}")
 
     print("== clearances (mm)")
-    d = kb.distance_to(cov) if cov is not None else min(kb.distance_to(r) for r in Dk.kb_rail_solids())
-    line(abs(d - P.KB_PAD) < 0.05, f"Joro bottom -> rails: {d:.3f} (gap {P.KB_PAD})")
+    if P.kb_posts:
+        posts = Dk.kb_rail_solids()
+        d = min(kb.distance_to(q) for q in posts) if posts else kb.distance_to(top)
+        line(d < 0.05, f"Joro stands on its {len(P.kb_feet)} feet ({'on ' + str(len(posts)) + ' posts' if posts else 'on the floor'}): "
+                       f"gap {d:.3f}; body {P.KB_PAD:.1f} above the pocket floor at the back")
+    else:
+        d = kb.distance_to(cov) if cov is not None else min(kb.distance_to(r) for r in Dk.kb_rail_solids())
+        line(abs(d - P.KB_PAD) < 0.05, f"Joro bottom -> rails: {d:.3f} (gap {P.KB_PAD})")
     d = min(tp.distance_to(r) for r in Dk.tp_rail_solids())
     line(abs(d - P.TP_PAD) < 0.05, f"trackpad bottom -> rails: {d:.3f} (pad {P.TP_PAD})")
     # measured on the solids: deck top (thin columns through the palm rest next to the trackpad), glass, Joro plate
@@ -106,11 +112,15 @@ def main():
     else:
         d = caps.distance_to(top); line(d > P.KEY_CLR - 0.05, f"key caps -> opening edge: {d:.3f}")
     proud = P.KEYCAP_H - P.KB_SKIN
-    line(proud - P.KEY_TRAVEL >= 0.3, f"key cap still {proud - P.KEY_TRAVEL:.2f} proud of the deck when pressed "
-         f"(cap {P.KEYCAP_H}, panel {P.KB_SKIN}, travel {P.KEY_TRAVEL}); needs >= 0.3")
+    if P.ONE_PIECE:   # open pocket: the deck edge is outside the Joro's frame, away from the keys
+        note(f"key caps {proud:.2f} above the deck top ({P.KEYCAP_H} above the Joro's plate, plate {P.KB_SKIN} below the deck)")
+    else:
+        line(proud - P.KEY_TRAVEL >= 0.3, f"key cap still {proud - P.KEY_TRAVEL:.2f} proud of the deck when pressed "
+             f"(cap {P.KEYCAP_H}, panel {P.KB_SKIN}, travel {P.KEY_TRAVEL}); needs >= 0.3")
     hf = col(top, 20.0, 1.5) - 1.5 * P.tan_th                 # 1.5 mm in from the edge chamfer, back to y = 0
     hb = col(top, 20.0, P.D - 1.5) + 1.5 * P.tan_th
-    line(hb <= 20.0, f"deck height at the back edge: {hb:.2f} (<= 20)")
+    hmax = 22.0 if P.CABLES else 20.0                         # cables under the Joro lift it by about a cable
+    line(hb <= hmax, f"deck height at the back edge: {hb:.2f} (<= {hmax:.0f})")
     if P.WEDGE:
         line(abs(hf - P.DECK_FRONT_H) < 0.02 and hf >= 10.0,
              f"wedge: front edge {hf:.2f} (wrist rest, >= 10), back {hb:.2f}, slope {math.degrees(P.theta):.2f} deg")
@@ -297,10 +307,11 @@ def cables_report(top, kb, tp):
     skin = P.top_z(P.groove[0]) - P.groove_hi
     line(skin >= P.SKIN - 0.01, f"deck skin over the channel under the divider: {skin:.2f} (>= {P.SKIN})")
     hp = P.pass_z - P.COVER_T
-    line(hp >= P.cab_d + 0.8, f"passage under the Joro's raised front edge: {hp:.1f} tall for a {P.cab_d} cable")
-    sw = P.side_bay[1] - P.side_bay[0]
-    line(sw >= P.cab_d + 1.0, f"channel under the {P.TP_CABLE_SIDE} rim: {sw:.1f} wide; under the back rim "
-                              f"{P.kb_end - P.kb_tb:.1f} deep (cable {P.cab_d})")
+    line(hp >= P.cab_d + 0.8, f"passage under the Joro's front edge: {hp:.1f} tall for a {P.cab_d} cable")
+    line(P.KB_PAD >= P.cab_d + 0.4, f"under the Joro: {P.KB_PAD:.1f} between the pocket floor and its body at the "
+                                    f"back (cable {P.cab_d}); the cable keeps clear of the posts under its feet")
+    line(P.CORNER_R <= x0 and x1 <= P.W - P.CORNER_R, f"window on the flat part of the back face "
+                                                      f"({x0:.1f}..{x1:.1f} within {P.CORNER_R}..{P.W - P.CORNER_R:.1f})")
     bot = [f for f in top.faces() if f.center().Z < 0.01 and f.normal_at().Z < -0.99]
     line(len(bot) == 1 and len(bot[0].inner_wires()) == len(P.push_holes),
          f"bottom is one flat face: {len(bot)} face(s), {len(bot[0].inner_wires()) if bot else 0} holes "
