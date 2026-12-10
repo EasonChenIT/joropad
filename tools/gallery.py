@@ -19,6 +19,7 @@ os.makedirs(OUT, exist_ok=True)
 BLACK, BLACK2 = "#3b3d42", "#45474d"                  # MJF PA12 dyed black (lightened so details read)
 GREY, GREY2 = "#c9ccd1", "#9fb4c7"                    # light study colours
 KB, CAPS, TP, SPR = "#26272a", "#3a3b40", "#ececec", "#d08030"
+CAB = "#e07b2c"
 cx, cy = P.W / 2, P.D / 2
 
 
@@ -366,6 +367,40 @@ def jobs_dock():
                                             up=(0, 0, 1)), size=(2400, 330))
     J["23_cross_section"] = cross_section
 
+    # ---------------- charging cables
+    if P.CABLES:
+        cab = [(c, CAB) for c in Dk.cables()]
+        J["24_cables"] = lambda: render([(top, BLACK)] + dev + cab, png("24_cables"),
+                                        dict(pos=(-170, -230, 260), target=(cx - 20, cy + 10, 0), fov=30))
+        J["25_kb_cable_slot"] = lambda: render([(top, GREY, 1, True), (kb, KB), (caps, CAPS)] + cab, png("25_kb_cable_slot"),
+                                               dict(pos=(P.kb_port + 70, P.D + 90, 70), target=(P.kb_port, P.D - 5, 8),
+                                                    fov=32))
+        nx0, nx1, ny0, ny1, nzb = P.tp_notch
+        J["26_tp_cable_notch"] = lambda: render(           # seen from behind, Joro left out, trackpad half-way in
+            [(top, GREY, 1, True), (lift(tp, 30), TP)] + [(lift(c, 30), CAB) for c in Dk.cables()[2:3]]
+            + [(c, CAB) for c in Dk.cables()[3:4]],
+            png("26_tp_cable_notch"), dict(pos=((nx0 + nx1) / 2 - 110, ny1 + 150, 150),
+                                           target=((nx0 + nx1) / 2 - 20, ny0 - 10, 12), fov=32))
+        J["27_cable_underside"] = lambda: render([(top, GREY, 1, True)] + cab, png("27_cable_underside"),
+                                                 dict(pos=(cx + 150, -250, -330), target=(cx, cy, 5), fov=30))
+
+        def groove_section():
+            x = 30.0
+            c = Dk.box(x, P.W + 1, P.groove[0] - 14, P.groove[1] + 14, -1, 30)
+            render([(top & c, GREY, 1, True)] + [(q & c, CAB) for q in Dk.cables()],
+                   png("28_groove_section"), dict(pos=(x - 200, sum(P.groove) / 2, 6), target=(x, sum(P.groove) / 2, 6),
+                                                  ortho=22, up=(0, 0, 1)), size=(1400, 900))
+        J["28_groove_section"] = groove_section
+
+        def notch_section():
+            x = P.tp_port - 4.0
+            c = Dk.box(x, P.W + 1, P.tp_gy1 - 25, P.kb_y0 + 15, -1, 30)
+            render([(top & c, GREY, 1, True), (tp & c, TP), (kb & c, KB), (caps & c, CAPS)]
+                   + [(q & c, CAB) for q in Dk.cables()], png("29_notch_section"),
+                   dict(pos=(x - 200, P.tp_gy1 + 5, 8), target=(x, P.tp_gy1 + 5, 8), ortho=30, up=(0, 0, 1)),
+                   size=(1400, 900))
+        J["29_notch_section"] = notch_section
+
     # ---------------- ortho views for the dimensioned drawings
     S = 4.0
     def ortho(name, shapes, pos, tgt, up, w_mm, h_mm):
@@ -417,10 +452,19 @@ def drawings_dock():
         s.text(SY(P.D), SZ(0) + 34, "后（键盘）→", 15, anchor="end")
         s.text(X(0), sy0 + side_h + 50, f"键盘铝面比顶面低 {P.KB_SKIN}，开口左右和后面各留 {P.KB_GAP} 缝，前面贴着隔断；"
                                         f"触控板玻璃低 {P.TP_DROP}，四周 {P.TP_CLR} 缝。", 15)
+        if P.CABLES:
+            kx0, kx1, kzb = P.kb_slot
+            s.dim(X(kx0), Y(P.D) + 48, X(kx1), Y(P.D) + 48, f"键盘线口 {f(kx1 - kx0)}", side=1, size=15)
+            nx0, nx1, ny0, ny1, nzb = P.tp_notch
+            s.dim(X(nx0), Y(ny1) - 26, X(nx1), Y(ny1) - 26, f"触控板插头缺口 {f(nx1 - nx0)} × {f(ny1 - ny0)}",
+                  side=-1, size=15)
+            s.text(X(0), sy0 + side_h + 76, f"键盘线口从顶面开到离桌面 {f(kzb)}；触控板插头缺口从顶面开到离桌面 {f(nzb)}，"
+                                            f"下面接走线槽。", 15)
     views = [(png("v_dock_top"), ox, oy, tw, th, "俯视图（顶面朝上）"),
              (png("v_dock_front"), ox, fy0, tw, 40 * S, "主视图（从前面看）"),
              (png("v_dock_side"), sx0, sy0, side_w, side_h, "右视图（从右边看）：楔形")]
-    sheet("D1_dock_drawing", "部件图 1　主板（一整件，MJF PA12）", views, [dims], int(ox + tw + 300), int(sy0 + side_h + 90))
+    sheet("D1_dock_drawing", "部件图 1　主板（一整件，MJF PA12）", views, [dims], int(ox + tw + 300),
+          int(sy0 + side_h + (120 if P.CABLES else 90)))
 
     # bottom view: seen from below, so left and right swap
     XB = lambda x: ox + tw / 2 - (x - P.W / 2) * S
@@ -432,11 +476,22 @@ def drawings_dock():
             s.text(XB(hx), Y(hy + l / 2) - 14, f"{name} {f(w)} × {f(l)}", 16, "#c0392b", anchor="middle", weight="bold")
             s.dim(XB(0), Y(hy) + 0, XB(hx), Y(hy), f"{f(hx)}", side=1, size=15)
             s.dim(XB(hx) - w * S / 2 - 20, Y(0), XB(hx) - w * S / 2 - 20, Y(hy), f"{f(hy)}", side=1, size=15, off=10)
-        s.text(XB(P.W - 40), Y(60), "掌托下面是敞开的加强筋", 16, anchor="middle")
-        s.text(XB(40), Y(60), "（打印时不能有封闭空腔）", 16, anchor="middle")
+        if P.SOLID_PALM:
+            s.text(XB(P.W - 45), Y(60), "掌托是实心的，底面平整", 16, anchor="middle")
+        else:
+            s.text(XB(P.W - 40), Y(60), "掌托下面是敞开的加强筋", 16, anchor="middle")
+            s.text(XB(40), Y(60), "（打印时不能有封闭空腔）", 16, anchor="middle")
+        if P.CABLES:
+            g0, g1 = P.groove
+            xs = 0.0 if P.TP_CABLE_SIDE == "left" else P.W
+            xn = P.tp_notch[1] if P.TP_CABLE_SIDE == "left" else P.tp_notch[0]
+            s.dim(XB(xs), Y(g1) - 46, XB(xn), Y(g1) - 46, f"触控板走线槽 {f(g1 - g0)} 宽，槽口 {f(P.groove_gap)}",
+                  side=-1, size=15)
+            s.dim(XB(xs) + (-30 if xs > 0 else 30), Y(0), XB(xs) + (-30 if xs > 0 else 30), Y(g0), f"{f(g0)}",
+                  side=1, size=15, off=10)
         s.text(X(0), Y(0) + 70, "孔的位置从键盘那一侧（翻过来以后在右手边）量起：数字是到主板左边缘（正放时的左边）的距离。", 15)
     views = [(png("v_dock_bottom"), ox, oy, tw, th, "仰视图（翻过来看底面，左右和正放时相反）")]
-    sheet("D2_dock_bottom", "部件图 2　主板底面：两个取出孔", views, [bottom_dims], int(ox + tw + 300), int(oy + th + 120))
+    sheet("D2_dock_bottom", "部件图 2　主板底面：取出孔和走线槽" if P.CABLES else "部件图 2　主板底面：两个取出孔", views, [bottom_dims], int(ox + tw + 300), int(oy + th + 120))
 
 def models():
     """site/models.json for the interactive page: each mesh as base64 float32 xyz triples (3 per triangle)."""
@@ -445,6 +500,9 @@ def models():
     out = {}
     meshes = ([("dock", top)] if P.ONE_PIECE else [("lid", top), ("tray", tray)]) + [("keyboard", kb.fuse(caps)),
                                                                                     ("trackpad", tp)]
+    if P.CABLES:
+        c = Dk.cables()
+        meshes += [("kb_cable", c[0].fuse(c[1])), ("tp_plug", c[2]), ("tp_cable", c[3])]
     with tempfile.TemporaryDirectory() as tmp:
         for name, shp in meshes:
             f = os.path.join(tmp, name + ".stl")

@@ -8,7 +8,10 @@ PROFILE "service": ONE printed part for a print bureau (JLC3DP MJF PA12): an ope
                    trackpad drop in from the top into two pockets; printed spring fingers under the pocket lips
                    centre them (and absorb the bureau's +/-0.4% tolerance). To take a device out, push it up
                    through the stadium hole in the floor under it. The Joro's top plate shows, 0.3 below the deck.
-                   Nothing else to buy: no screws, magnets, foam or glue. No charging ports: lift the devices out.
+                   Nothing else to buy: no screws, magnets, foam or glue. Solid palm rests (flat bottom).
+                   Charging cables: an open-top slot in the back wall at the Joro's port (and its mode switch);
+                   the trackpad's cable leaves its back edge through a notch behind the glass (side-angle plug)
+                   and runs in a groove under the divider, open to the desk, out of the left side.
 PROFILE "lid"    : the previous service design - two parts, a lift-off lid (only the key caps show) on a
                    full-footprint tray, held by printed snap clips + back hooks.
 PROFILE "fdm"    : v9 - eight tiles for a 256 mm home printer (PETG), tight fits, heat-set inserts.
@@ -34,20 +37,29 @@ KEYCAP_H = M["K10_keycap_above_plate"] - M["K12_frame_above_plate"]   # key cap 
 KEY_TRAVEL = M["K10_keycap_above_plate"] - M["K11_keycap_above_plate_pressed"]
 KB_BACK_PROTRUSION = M["K13_joro_back_protrusion"]   # switch knobs etc. on the Joro's back face
 TP_BACK_PROTRUSION = M["T6_tp_back_protrusion"]
-FP = M["fdm_ports"]                                  # port / socket / plug data, only used by the fdm profile
-KB_PORT_FACE = FP["K13_joro_port_face"]
-KB_PORT_X = FP["K14_joro_port_from_left"]
+FP = M["fdm_ports"]                                  # socket / plug data, only used by the fdm profile
+KB_PORT_FACE = M["K15_joro_port_face"]
+KB_PORT_X = M["K16_joro_port_from_esc_side"]          # port centre <- the Joro's Esc (left) side
+KB_PORT_Z = M["K17_joro_port_height"]                 # port centre above the desk, Joro flat on the desk
+KB_SWITCH = (M["K18_joro_switch_from_esc_side"], M["K19_joro_switch_width"])   # mode switch next to the port
+CAB = M["cables"]
 
 TP_W, TP_D = M["T1_tp_width"], M["T2_tp_depth_bottom"]
 TP_FRONT_H, TP_BACK_H = M["T3_tp_front_height"], M["T4_tp_back_height"]
 TP_R = _R(M["T5_tp_corner_d"])
-TP_PORT_X = FP["T6_tp_port_from_left"]
+TP_PORT_X = M["T9_tp_port_from_left"]               # port centre <- left edge (seen from the front)
+TP_PORT_Z = M["T10_tp_port_height"]                  # port centre above the desk, trackpad flat on the desk
 PLUG_HEAD = FP["P1_plug_head_length"]
 PLUG_W = FP["P2_plug_head_width"]
 
 SVC = PROFILE in ("service", "lid")       # made by a print bureau
 ONE_PIECE = PROFILE == "service"          # open dock, one part
 LID = PROFILE == "lid"                    # lift-off lid on a tray, two parts
+SOLID_PALM = ONE_PIECE                    # one-piece: palm rests and divider solid down to the desk (flat bottom)
+CABLES = ONE_PIECE                        # one-piece: charging-cable slot (Joro), notch + groove (trackpad)
+TP_CABLE_SIDE = "left"                    # side face the trackpad's cable comes out of ("left" / "right")
+CABLE_CLR = 1.0                           # gap around every plug housing
+GROOVE_LIP = 1.0                          # height of the lips that keep the cable in its groove
 # ======================================================================================
 # Shell and structure            (service value if different, else fdm value)
 # ======================================================================================
@@ -164,10 +176,29 @@ tp_ring_in = min(TP_RING)            # smallest pocket wall offset
 tp_ring_out = tp_ring_in + RING_T
 sock_w, sock_h = (SOCK_BODY[0], SOCK_BODY[1]) if SOCK_ORIENT == "h" else (SOCK_BODY[1], SOCK_BODY[0])
 slot_w, slot_h = SOCK_SLOT if SOCK_ORIENT == "h" else SOCK_SLOT[::-1]
+# trackpad charging plug footprint (from the glass back edge / port centre): depth along y, reach along x
+_ct = CAB["C3_tp_plug_type"]
+cab_d = CAB["C8_tp_cable_d"]
+if _ct == "elbow":                   # side-angle plug: the cable leaves sideways at port height
+    tp_plug_depth = CAB["C4_tp_plug_depth"]
+    tp_plug_reach = (CAB["C6_tp_plug_reach_cable_side"], CAB["C7_tp_plug_reach_other_side"])
+elif _ct == "straight":              # straight plug: housing, then the cable bends sideways (radius ~2 x its diameter)
+    tp_plug_depth = CAB["C4_tp_plug_depth"] + 2.0 * cab_d
+    tp_plug_reach = (CAB["C6_tp_plug_reach_cable_side"] + 2.0 * cab_d, CAB["C7_tp_plug_reach_other_side"])
+else:
+    raise ValueError(f"cables.C3_tp_plug_type: {_ct!r} (elbow / straight)")
+cab_groove_w = cab_d + 1.5           # groove under the divider (the lips at its mouth leave cab_d - 0.4)
+# where the cable leaves the plug, measured back from the glass back edge: mid-housing (elbow) or behind the
+# housing after its bend (straight). The groove is centred there, but never in front of the pocket wall.
+_g_rel = CAB["C4_tp_plug_depth"] / 2 if _ct == "elbow" else CAB["C4_tp_plug_depth"] + cab_d
+_g0_rel = max(TP_RING[3] + RING_T, _g_rel - cab_groove_w / 2)
 if PORTS:                            # cable channel width
     CW = max(PLUG_HEAD + 0.5 - tp_ring_out, sock_w + 2 * SOCK_CLR)
 elif ONE_PIECE:                      # hollow under the divider so the strip between the openings is DIVIDER wide
     CW = max(0.0, DIVIDER + TP_CLR - (TP_RING[3] + RING_T + SEAM_RIB))
+    if CABLES:                       # ... and the trackpad's cable groove + plug notch (>= 1 mm wall to the Joro)
+        CW = max(CW, cab_groove_w, _g0_rel + cab_groove_w + 1.0 - (TP_RING[3] + RING_T + SEAM_RIB),
+                 tp_plug_depth + CABLE_CLR + 1.0 - (TP_RING[3] + RING_T + SEAM_RIB))
 else:
     CW = 0.0
 
@@ -365,6 +396,38 @@ push_holes = [(kb_jx0 + 252.0, kb_fy + KB_D * math.cos(pk) / 2), (tp_gx0 + 113.0
     if ONE_PIECE else []
 
 
+# --- charging cables (one-piece) ---------------------------------------------------------------
+# port centres in the dock: each device's back face is square to its own (tilted) bottom
+kb_by = kb_fy + KB_D * math.cos(pk)                      # Joro back-bottom edge (plan)
+kb_port_z = kb_z_bb + KB_PORT_Z * math.cos(pk)
+kb_port_y = kb_by + KB_PORT_Z * math.sin(pk)
+tp_by = tp_fy + TP_D * math.cos(pt)                      # trackpad back-bottom edge (plan)
+tp_port_z = tp_bottom(tp_by) + TP_PORT_Z * math.cos(pt)
+tp_port_y = tp_by + TP_PORT_Z * math.sin(pt)
+if CABLES:
+    # Joro: open-top slot through the back wall, wide enough for the plug and the mode switch next to it
+    _xs = [kb_port - CAB["C1_kb_plug_width"] / 2 - CABLE_CLR, kb_port + CAB["C1_kb_plug_width"] / 2 + CABLE_CLR]
+    if KB_SWITCH[0] is not None:
+        _sx = kb_x0 + KB_CLR + KB_SWITCH[0]
+        _xs += [_sx - (KB_SWITCH[1] or 6.0) / 2 - 2.0, _sx + (KB_SWITCH[1] or 6.0) / 2 + 2.0]   # room for a finger nail
+    # the plug's axis is square to the Joro's back face, so it dips by pk toward the back of the dock
+    kb_slot = (min(_xs), max(_xs), kb_port_z - CAB["C2_kb_plug_thickness"] / 2 - (D - kb_port_y) * math.sin(pk)
+               - CABLE_CLR)                                                             # x0, x1, z bottom
+    # trackpad: open-top notch behind the glass that takes the plug; the cable leaves it sideways into the groove
+    _rc, _ro = tp_plug_reach
+    _sgn = -1 if TP_CABLE_SIDE == "left" else 1
+    _nx = sorted((tp_port + _sgn * (_rc + CABLE_CLR), tp_port - _sgn * (_ro + CABLE_CLR)))
+    _t2 = CAB["C5_tp_plug_thickness"] / 2
+    tp_notch = (_nx[0], _nx[1], tp_gy1 - 0.5, tp_port_y + tp_plug_depth + _t2 * math.sin(pt) + CABLE_CLR,
+                tp_port_z - _t2 - tp_plug_depth * math.sin(pt) - CABLE_CLR)            # x0, x1, y0, y1, z bottom
+    groove = (tp_gy1 + _g0_rel, tp_gy1 + _g0_rel + cab_groove_w)                       # y range, open to the desk
+    groove_hi = tp_port_z + cab_d / 2 + CABLE_CLR                                      # tall part next to the notch
+    groove_lo = GROOVE_LIP + cab_d + 0.6                                               # the rest, out to the side
+    groove_gap = max(cab_d - 0.4, 2.0)                                                 # mouth between the lips
+else:
+    kb_slot = tp_notch = groove = None
+
+
 def summary():
     rows = [
         ("deck W x D", f"{W:.1f} x {D:.1f}"),
@@ -389,6 +452,12 @@ def summary():
     if ONE_PIECE:
         rows.insert(-3, ("Joro top below the deck", f"{KB_SKIN:.2f}; opening gap {KB_GAP} (front {KB_CLR_F} + lean)"))
         rows.insert(-3, ("divider between the openings", f"{kb_y0 - (tp_gy1 + TP_CLR):.2f}"))
+    if CABLES:
+        rows.insert(-3, ("Joro cable slot x / bottom z", f"{kb_slot[0]:.1f}..{kb_slot[1]:.1f} / {kb_slot[2]:.2f}"))
+        rows.insert(-3, ("trackpad plug notch x / y", f"{tp_notch[0]:.1f}..{tp_notch[1]:.1f} / "
+                                                     f"{tp_notch[2]:.1f}..{tp_notch[3]:.1f} ({_ct})"))
+        rows.insert(-3, ("cable groove y / height", f"{groove[0]:.1f}..{groove[1]:.1f} / {groove_lo:.1f} "
+                                                   f"({groove_hi:.1f} next to the notch), out of the {TP_CABLE_SIDE} side"))
     return "\n".join(f"  {k:32s} {v}" for k, v in rows)
 
 

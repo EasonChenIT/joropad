@@ -39,7 +39,7 @@ def main(which=None):
     jobs["exploded"] = exploded
 
     jobs["underside"] = lambda: render(
-        [(top, CASE)] + [(b, SOCK) for b in socks], os.path.join(IMG, PFX + "underside.png"),
+        [(top, CASE)] + [(b, SOCK) for b in socks] + [(c, SOCK) for c in Dk.cables()], os.path.join(IMG, PFX + "underside.png"),
         dict(pos=(cx - 60, cy - 330, -420), target=(cx, cy, 0), fov=30))
 
     def section():
@@ -89,6 +89,9 @@ def main(which=None):
                dict(pos=(sx - 120, 12, 10), target=(sx, 8, 8), ortho=26, up=(0, 0, 1)), size=(1200, 900))
     def dock_views():
         render([(top, CASE)], os.path.join(IMG, PFX + "empty.png"), dict(pos=(cx - 220, -260, 300), target=(cx, cy, 0), fov=30))
+        if P.CABLES:
+            render([(top, CASE), (kb, KB), (caps, CAPS), (tp, TP)] + [(c, SOCK) for c in Dk.cables()],
+                   os.path.join(IMG, PFX + "cables.png"), dict(pos=(-170, -230, 260), target=(cx - 20, cy + 10, 0), fov=30))
         c = Dk.box(-1, 70, P.kb_y0 - 3, P.D + 1, -1, 30)
         render([(top & c, CASE)] + [(h & c, "#d08030") for h in Dk.springs_only()], os.path.join(IMG, PFX + "springs.png"),
                dict(pos=(95, P.kb_y0 + 40, 60), target=(4, P.kb_y0 + 60, 9), fov=32))

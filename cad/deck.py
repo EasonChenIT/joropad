@@ -1,7 +1,7 @@
 """Deck geometry on a real B-rep kernel (build123d / OpenCascade).
 
-top_case()  : service (one-piece): the whole dock - floor, walls, palm isogrid, two open pockets with lips,
-              support rails, spring fingers, push-out holes
+top_case()  : service (one-piece): the whole dock - solid palm rests, two open pockets with lips, support
+              rails, spring fingers, push-out holes, charging-cable slot / notch / groove
               lid / fdm: panel + walls + palm isogrid + trackpad pocket + ribs + bosses
               (fdm: + socket cradles, screw holes; lid: + trackpad rails, pin holes, hook grooves, finger notch -
                the whole top case lifts off)
@@ -9,12 +9,13 @@ cover()     : None for the one-piece dock
               fdm: inset bottom plate with countersunk screws and socket keepers
               lid: full-footprint solid tray with keyboard rails, alignment pins, back hooks, snap clips
 keyboard(), keycaps(), trackpad() : simplified device envelopes for interference checks and renders
+cables()    : plug housings + cables (envelopes) in their slot, notch and groove
 All solids are in assembly coordinates (see params.py).
 """
 import math
 from functools import lru_cache
 from build123d import (Align, Axis, Box, Circle, Cone, Cylinder, Kind, Plane, Polygon, Pos, Rectangle,
-                       RectangleRounded, Rot, Sketch, chamfer, extrude, offset)
+                       RectangleRounded, Rot, Sketch, Solid, Vector, chamfer, extrude, offset)
 import params as P
 
 MIN = (Align.MIN, Align.MIN, Align.MIN)
@@ -280,12 +281,95 @@ def open_bottom():
     return Sketch() + (front - structure_sketch()).faces()
 
 
+def kb_cable_slot():
+    """Open-top slot through the back wall at the Joro's port (and mode switch): the plug goes in from behind."""
+    x0, x1, zb = P.kb_slot
+    return box(x0, x1, P.kb_tb - 1.0, P.D + 1.0, zb, P.H + 1.0)
+
+
+def tp_cable_cuts():
+    """Trackpad: open-top notch behind the glass for the plug, and the groove under the divider (open to the
+    desk, lips at its mouth hold the cable) out through the side wall. Tall next to the notch, low further out."""
+    x0, x1, y0, y1, zb = P.tp_notch
+    notch = box(x0, x1, y0, y1, zb, P.H + 1.0)
+    g0, g1 = P.groove
+    hi, lo = P.groove_hi, P.groove_lo
+    if P.TP_CABLE_SIDE == "left":
+        pts = [(-1.0, -1.0), (x1, -1.0), (x1, hi), (x0 - 15.0, hi), (x0 - 35.0, lo), (-1.0, lo)]
+    else:
+        pts = [(P.W + 1.0, -1.0), (x0, -1.0), (x0, hi), (x1 + 15.0, hi), (x1 + 35.0, lo), (P.W + 1.0, lo)][::-1]
+    # (counter-clockwise in x-z either way: a clockwise profile would extrude toward +y)
+    tun = Pos(0, g1, 0) * extrude(Plane.XZ * Polygon(*pts, align=None), g1 - g0)      # Plane.XZ extrudes toward -y
+    lw = (g1 - g0 - P.groove_gap) / 2
+    lips = [box(-2.0, P.W + 2.0, g0 - 0.01, g0 + lw, -2.0, P.GROOVE_LIP),
+            box(-2.0, P.W + 2.0, g1 - lw, g1 + 0.01, -2.0, P.GROOVE_LIP)]
+    return [notch, cut(tun, lips)]
+
+
+def _rod(pts, r):
+    """Round cable through the points (cylinders joined by spheres)."""
+    out = []
+    for a, b in zip(pts, pts[1:]):
+        a, b = Vector(*a), Vector(*b)
+        out.append(Solid.make_cylinder(r, (b - a).length, Plane(origin=a, z_dir=b - a)))
+    out += [Pos(*q) * Solid.make_sphere(r) for q in pts[1:-1]]
+    return out[0].fuse(*out[1:]).clean() if len(out) > 1 else out[0]
+
+
+@lru_cache(None)
+def _cables():
+    """Envelopes: Joro plug + cable straight back; trackpad side-angle plug + cable in the groove, out the side."""
+    if not P.CABLES:
+        return ()
+    C = P.CAB
+    e = 0.05
+    # each plug sits square to its device's back face, which leans back by the device's tilt (pk / pt)
+    tilt = lambda sh, y, z, a: sh.rotate(Axis((0, y, z), (1, 0, 0)), -math.degrees(a))
+    w, t = C["C1_kb_plug_width"], C["C2_kb_plug_thickness"]
+    y0, z0 = P.kb_port_y, P.kb_port_z
+    L = 18.0
+    kb_plug = tilt(box(P.kb_port - w / 2, P.kb_port + w / 2, y0 + e, y0 + L, z0 - t / 2, z0 + t / 2), y0, z0, P.pk)
+    ye, ze_ = y0 + (L - 1.0) * math.cos(P.pk), z0 - (L - 1.0) * math.sin(P.pk)
+    kb_cab = _rod([(P.kb_port, ye, ze_), (P.kb_port, P.D + 45.0, ze_)], 2.0)
+    rc, ro = P.tp_plug_reach
+    t2, dep = C["C5_tp_plug_thickness"], C["C4_tp_plug_depth"]
+    sg = -1 if P.TP_CABLE_SIDE == "left" else 1
+    xa, xb = sorted((P.tp_port + sg * rc, P.tp_port - sg * ro))
+    y1, tz = P.tp_port_y, P.tp_port_z
+    tp_plug = tilt(box(xa, xb, y1 + e, y1 + dep, tz - t2 / 2, tz + t2 / 2), y1, tz, P.pt)
+    r = P.cab_d / 2
+    yc = sum(P.groove) / 2
+    xn = P.tp_notch[0] if sg < 0 else P.tp_notch[1]
+    z_lo = P.GROOVE_LIP + r + 0.05                            # resting on the lips
+    x_out = -45.0 if sg < 0 else P.W + 45.0
+    if C["C3_tp_plug_type"] == "elbow":                       # leaves the strain relief sideways
+        head = [(P.tp_port + sg * (rc - 1.0), yc, tz)]
+    else:                                                     # leaves the end of the housing, bends sideways
+        head = [(P.tp_port, y1 + dep - 1.0, tz), (P.tp_port, yc - 2.0, tz), (P.tp_port + sg * 2.0 * P.cab_d, yc, tz)]
+    tp_cab = _rod(head + [(xn + sg * 15.0, yc, tz), (xn + sg * 35.0, yc, z_lo), (x_out, yc, z_lo)], r)
+    return (kb_plug, kb_cab, tp_plug, tp_cab)
+
+
+def cables():
+    return list(_cables())
+
+
 def one_piece():
     """The open dock: one solid from the desk up to the sloped deck top."""
     body = capped(outline(), 0.0, 0.0)
     body = chamfer(top_face(body).outer_wire().edges(), P.E_TOP)
     body = cut(body, [prism(h, -1, P.COVER_T + 0.01) for h in push_hole_sketches()])
     body = chamfer(body.edges().group_by(Axis.Z)[0], P.E_BOT)                    # outline + push holes
+    if P.SOLID_PALM:
+        # solid palm rests and divider, flat bottom: only the two device pockets (and the cable paths) are cut
+        openings = [prism(tp_off(P.TP_CLR), P.COVER_T, P.H + 1), prism(kb_open(), P.COVER_T, P.H + 1)]
+        body = cut(body, [capped(bay(), P.COVER_T, -P.SKIN), capped(ring(), P.COVER_T, -P.SKIN)] + openings)
+        if P.CABLES:
+            body = cut(body, tp_cable_cuts())
+        body = chamfer([e for w in top_face(body).inner_wires() for e in w.edges()], P.PC)
+        if P.CABLES:
+            body = cut(body, [kb_cable_slot()])
+        return fuse(body, kb_rail_solids() + tp_rail_solids() + holders())
     body = cut(body, [capped(inner_outline(), P.COVER_T, -P.SKIN)])               # hollow between floor and panel
     openings = [prism(tp_off(P.TP_CLR), P.COVER_T, P.H + 1), prism(kb_open(), P.COVER_T, P.H + 1)]
     body = cut(body, openings)
@@ -403,6 +487,16 @@ def datum_pad(origin, u, n_in, thick, z0, z1, entry_low=True, width=8.0):
     return _place(Pos(width / 2, 0, 0) * f, origin, u, n_in)
 
 
+def _clear_of(xc, half, cut_x, lo, hi):
+    """Shift a spring centred at xc (half-length half) out of the x range cut_x, staying within lo..hi."""
+    if cut_x is None or xc + half <= cut_x[0] or xc - half >= cut_x[1]:
+        return xc
+    cands = [c for c in (cut_x[0] - half, cut_x[1] + half) if lo <= c - half and c + half <= hi]
+    if not cands:
+        raise ValueError(f"no room for a spring next to the cable cut {cut_x}")
+    return min(cands, key=lambda c: abs(c - xc))
+
+
 def holder_specs():
     """(kind, device, origin, u, n_in, reach, z0, z1, entry_low) of every printed spring in the lid.
     Opposing springs centre each device, so the bureau's scale error splits evenly between both sides.
@@ -426,7 +520,9 @@ def holder_specs():
     zb1 = P.z_in_top(P.D - P.WALL - P.KB_CLR_B - 2.0) - 0.2 if top_load else z_tb - 1.0
     zb0 = zb1 - 7.45
     gap_b = (P.D - P.WALL) - (kb_tb - (z_tb - zb1) * tana_k)   # back face leans back: closest to the wall at the top
+    slot = (P.kb_slot[0] - 1.5, P.kb_slot[1] + 1.5) if P.CABLES else None
     for xc in (80.0, P.W / 2, P.W - 80.0):
+        xc = _clear_of(xc, L_ / 2 + 1.0, slot, P.CORNER_R + 2.0, P.W - P.CORNER_R - 2.0)
         s.append(("spring", "kb", (xc - L_ / 2, P.D - P.WALL), (1, 0), (0, -1), gap_b + pre, zb0, zb1, not top_load))
     # --- trackpad (dropped in from the top: lead-in at the high end); springs as tall as the side allows,
     # their tops 0.2 under the panel at the lowest point of their footprint
@@ -448,9 +544,12 @@ def holder_specs():
     # sides are equally stiff and the glass stays centred in its opening (a taller finger is stiffer)
     z0b = max(P.tp_bottom(P.tp_gy1) + 0.5, z1b - (z1f - z0f))
     lean_hi = (P.z_tp_top(P.tp_gy1) - z1b) * tana_t        # back face sticks out most at its top
+    notch = (P.tp_notch[0] - 1.5, P.tp_notch[1] + 1.5) if P.CABLES else None
+    straight = (P.tp_gx0 + P.TP_R + 1.0, P.tp_gx1 - P.TP_R - 1.0)     # straight part of the pocket's back wall
     for xc in (cx - 45.0, cx + 45.0):
         s.append(("spring", "tp", (xc - L_ / 2, yf), (1, 0), (0, 1), rf, z0f, z1f, False))
-        s.append(("spring", "tp", (xc - L_ / 2, yb), (1, 0), (0, -1), B + lean_hi + pre, z0b, z1b, False))
+        xb = _clear_of(xc, L_ / 2 + 1.0, notch, *straight)
+        s.append(("spring", "tp", (xb - L_ / 2, yb), (1, 0), (0, -1), B + lean_hi + pre, z0b, z1b, False))
     return s
 
 

@@ -85,8 +85,9 @@ footer { color: var(--muted); font-size: .85rem; }
   <header>
     <h1>Joro 键盘 + Magic Trackpad 主板</h1>
     <ul class="spec">
-      <li>外形 <span class="num">306.8 × 248.5</span> mm，楔形：前高 <span class="num">12.0</span> / 后高 <span class="num">18.5</span> mm</li>
-      <li>一整件 MJF 尼龙 PA12，没有其他零件</li>
+      <li>外形 <span class="num">306.8 × 250.0</span> mm，楔形：前高 <span class="num">12.0</span> / 后高 <span class="num">18.5</span> mm</li>
+      <li>一整件 MJF 尼龙 PA12，实心掌托，底面平整</li>
+      <li>充电线：键盘从后边出线，触控板从左侧出线</li>
       <li>键盘、触控板从上面放进去</li>
       <li>底下有孔，往上一推就能取出</li>
       <li>打印弹片夹住设备，不用泡棉</li>
@@ -106,6 +107,7 @@ footer { color: var(--muted); font-size: .85rem; }
         <button class="chip" id="t-dock" aria-pressed="true">主板</button>
         <button class="chip" id="t-kb" aria-pressed="true">键盘</button>
         <button class="chip" id="t-tp" aria-pressed="true">触控板</button>
+        <button class="chip" id="t-cab" aria-pressed="true">充电线</button>
       </div>
       <div class="row" role="group" aria-label="视角">
         <span class="label">视角</span>
@@ -148,6 +150,11 @@ footer { color: var(--muted); font-size: .85rem; }
     <div class="grid" id="g-open"></div>
   </section>
   <section>
+    <h2>充电线走线</h2>
+    <p class="note">橙色是插头和线的外形（按估计尺寸画的）。键盘用普通直头线；触控板用侧弯头线，插头卡在玻璃后面的缺口里，线从底面的槽走到左侧。</p>
+    <div class="grid" id="g-cable"></div>
+  </section>
+  <section>
     <h2>细节</h2>
     <div class="grid" id="g-detail"></div>
   </section>
@@ -180,18 +187,26 @@ const G = {
     ["02_front_low", "正前方低角度", "前缘 12 mm 高，手腕靠在这里"],
     ["03_rear_right", "后右方", "背面和右侧都是完整的外墙"],
     ["05_top_plan", "俯视", "键盘开口两侧和后面 0.8 mm 缝，触控板开口四周 0.5 mm 缝"],
-    ["06_bottom", "底面", "键盘和触控板下面是实心底板，各有一个取出孔"],
+    ["06_bottom", "底面", "整个底面是平的，只有两个取出孔和一条走线槽"],
   ],
   "g-parts": [
-    ["09_dock_empty", "空主板", "两个口袋，中间是 10 mm 的隔断"],
+    ["09_dock_empty", "空主板", "两个口袋，中间是 11.5 mm 的隔断；隔断上的缺口放触控板的插头"],
     ["10_dock_plan", "空主板俯视", "口袋底部的支撑条和取出孔"],
     ["13_dock_black", "空主板（染黑）", "实际颜色"],
-    ["11_dock_underside", "底面", "掌托下面是敞开的三角加强筋"],
-    ["12_dock_underside_plan", "底面俯视", "两个长圆孔，手指从这里往上推"],
+    ["11_dock_underside", "底面", "掌托是实心的，底面平整"],
+    ["12_dock_underside_plan", "底面俯视", "两个长圆孔，手指从这里往上推；长槽是触控板的走线槽"],
   ],
   "g-open": [
     ["07_drop_in", "放进去", "键盘、触控板直接从上面往下放，弹片有导向斜面"],
     ["08_push_out", "取出来", "把主板拿起来，手指从底下的孔往上推，设备就冒出来"],
+  ],
+  "g-cable": [
+    ["24_cables", "两根线怎么走", "键盘的线从后边直接出去；触控板的线从左侧出去"],
+    ["25_kb_cable_slot", "键盘线口", "后墙上开口，直头插头从后面插进 Joro，旁边留给模式开关"],
+    ["26_tp_cable_notch", "触控板插头缺口", "插好侧弯头线的触控板直接往下放，插头落进缺口"],
+    ["29_notch_section", "缺口剖面", "插头在触控板和键盘之间，离键盘口袋还有 1 mm 墙"],
+    ["27_cable_underside", "底面走线槽", "线从缺口下面沿着槽走到左侧出去"],
+    ["28_groove_section", "走线槽剖面", "槽口两边有小唇边，线按进去以后翻过来也不会掉"],
   ],
   "g-detail": [
     ["14_kb_springs", "键盘口袋的弹片", "左右各 2 片、后面 3 片，藏在开口边沿下面"],
@@ -199,7 +214,7 @@ const G = {
     ["16_lip_section", "键盘侧边剖面", "开口边沿盖住弹片，从上面看不到"],
     ["17_back_section", "键盘后面剖面", "后面 3 片弹片把键盘推向前面的隔断"],
     ["18_hole_section", "取出孔剖面", "手指穿过底板直接顶到触控板底面"],
-    ["19_palm_section", "掌托剖面", "掌托里是加强筋，底面敞开（打印件不能有封闭空腔）"],
+    ["19_palm_section", "掌托剖面", "掌托是实心的"],
     ["20_key_corner", "键盘开口角", "键盘铝面比面板低 0.3 mm"],
     ["21_trackpad_corner", "触控板开口角", "玻璃比面板低 0.3 mm，四周 0.5 mm 缝"],
   ],
@@ -210,7 +225,7 @@ const G = {
   ],
   "g-draw": [
     ["D1_dock_drawing", "部件图 1：主板", "外形、开口尺寸和楔形侧视"],
-    ["D2_dock_bottom", "部件图 2：底面", "两个取出孔的位置"],
+    ["D2_dock_bottom", "部件图 2：底面", "两个取出孔和走线槽的位置"],
   ],
 };
 const lb = document.getElementById("lightbox");
@@ -280,6 +295,14 @@ lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });
   const mKb = new THREE.Mesh(mesh("keyboard"), mats.keyboard);
   const mTp = new THREE.Mesh(mesh("trackpad"), mats.trackpad);
   scene.add(mDock, mKb, mTp);
+  const cabMat = new THREE.MeshStandardMaterial({ color: 0xe07b2c, roughness: 0.6, side: THREE.DoubleSide });
+  const cab = new THREE.Group();
+  const mKbCab = data.kb_cable ? new THREE.Mesh(mesh("kb_cable"), cabMat) : null;     // follows the Joro
+  const mTpPlug = data.tp_plug ? new THREE.Mesh(mesh("tp_plug"), cabMat) : null;     // follows the trackpad
+  const mTpCab = data.tp_cable ? new THREE.Mesh(mesh("tp_cable"), cabMat) : null;    // stays in its groove
+  [mKbCab, mTpPlug, mTpCab].forEach((m) => m && cab.add(m));
+  scene.add(cab);
+  mats.cable = cabMat;
   loading.remove();
 
   function size() {
@@ -301,7 +324,7 @@ lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });
     const b = document.getElementById(id);
     b.addEventListener("click", () => { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); obj.visible = on; });
   };
-  toggle("t-dock", mDock); toggle("t-kb", mKb); toggle("t-tp", mTp);
+  toggle("t-dock", mDock); toggle("t-kb", mKb); toggle("t-tp", mTp); toggle("t-cab", cab);
 
   const setColor = (k) => {
     mats.dock.color.setHex(palette[k]);
@@ -315,6 +338,8 @@ lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });
   sCut.max = Math.round(W);
   function apply() {
     mKb.position.z = +sKb.value; mTp.position.z = +sTp.value;
+    if (mKbCab) mKbCab.position.z = +sKb.value;
+    if (mTpPlug) mTpPlug.position.z = +sTp.value;
     document.getElementById("o-kb").textContent = sKb.value + " mm";
     document.getElementById("o-tp").textContent = sTp.value + " mm";
     cutPlane.constant = +sCut.value;

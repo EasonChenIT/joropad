@@ -92,6 +92,13 @@ def order_note(parts):
               "it is not warping.\n")
     if P.ONE_PIECE:
         t += ("底面的两个长圆孔是取出设备用的手指孔，是设计如此。/ The two slots through the bottom are finger holes, on purpose.\n")
+    if P.CABLES:
+        t += ("后边的开口、触控板后面的缺口和底面的长槽是充电线的走线位置，是设计如此。\n"
+              "    The slot in the back edge, the notch behind the trackpad opening and the groove in the bottom are "
+              "cable paths, on purpose.\n")
+    if P.SOLID_PALM:
+        t += (f"零件是实心的（没有封闭空腔），最厚处约 {P.H_BACK:.1f} mm。/ The part is solid (no enclosed cavities), "
+              f"up to about {P.H_BACK:.1f} mm thick.\n")
     t += ("包装 Packing: 平放，用泡棉或纸板夹住，防止运输中压弯、划伤顶面。寄往澳大利亚。\n"
           "              Pack flat between foam or cardboard so it cannot bend; the top face must not be scratched. "
           "Shipping to Australia.\n")
@@ -124,7 +131,9 @@ def build_service():
         labelled(Dk.keyboard().moved(Dk.keyboard().location), "joro_envelope", "#303030"),
         labelled(Dk.keycaps().moved(Dk.keycaps().location), "joro_keycaps_envelope", "#505050"),
         labelled(Dk.trackpad().moved(Dk.trackpad().location), "trackpad_envelope", "#EDEDED"),
-    ] + [labelled(b, f"usbc_module_{s['name']}_envelope", "#D08030") for s, b in zip(P.sockets, Dk.socket_bodies())])
+    ] + [labelled(b, f"usbc_module_{s['name']}_envelope", "#D08030") for s, b in zip(P.sockets, Dk.socket_bodies())]
+      + [labelled(c, n, "#E07B2C") for n, c in zip(("joro_plug_envelope", "joro_cable_envelope", "trackpad_plug_envelope",
+                                                    "trackpad_cable_envelope"), Dk.cables())])
     export_step(asm, os.path.join(out, "assembly_reference.step"))
     with open(os.path.join(out, "订单说明.txt"), "w", encoding="utf-8") as f:
         f.write(order_note(parts))
@@ -153,7 +162,9 @@ def main():
             labelled(Dk.keyboard().moved(Dk.keyboard().location), "joro_envelope", "#303030"),
             labelled(Dk.keycaps().moved(Dk.keycaps().location), "joro_keycaps_envelope", "#505050"),
             labelled(Dk.trackpad().moved(Dk.trackpad().location), "trackpad_envelope", "#EDEDED"),
-        ] + [labelled(b, f"usbc_module_{s['name']}_envelope", "#D08030") for s, b in zip(P.sockets, Dk.socket_bodies())])
+        ] + [labelled(b, f"usbc_module_{s['name']}_envelope", "#D08030") for s, b in zip(P.sockets, Dk.socket_bodies())]
+      + [labelled(c, n, "#E07B2C") for n, c in zip(("joro_plug_envelope", "joro_cable_envelope", "trackpad_plug_envelope",
+                                                    "trackpad_cable_envelope"), Dk.cables())])
         export_step(asm, os.path.join(OUT, "step", "deck_v9_assembly.step"))
         for n, t in tiles.items():
             export_step(labelled(t, n, "#C9CCD1" if n.startswith("top") else "#8FA9C2"), os.path.join(OUT, "step", "tiles", f"{n}.step"))

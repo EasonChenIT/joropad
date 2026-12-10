@@ -44,7 +44,7 @@ def main():
     print("== measurements")
     line(P.MEASURED, "measurements.json confirmed (real caliper readings, not estimates)"
          + ("" if P.MEASURED else "  -> order files are blocked until this passes"))
-    if P.PORTS:
+    if P.PORTS or P.CABLES:
         line(P.KB_PORT_FACE == "back", f"Joro USB-C port face: {P.KB_PORT_FACE} (the layout routes it from the back face)")
 
     print("== solids")
@@ -165,7 +165,11 @@ def main():
                                f"settles {shift:.2f} mm off centre (<= 0.1)")
         eps = 1.5 * P.SPRING_T * (P.SPRING_PRELOAD + 0.8) / P.SPRING_L ** 2
         line(eps <= 0.03, f"spring strain at preload + 0.8 mm tolerance: {eps * 100:.1f}% (PA12 limit ~3%)")
-        note("charging ports removed: take the Joro and the trackpad out to charge")
+        if not P.CABLES:
+            note("charging ports removed: take the Joro and the trackpad out to charge")
+
+    if P.CABLES:
+        cables_report(top, kb, tp)
 
     if P.LID:
         print("== lid on tray: printed snap clips + back hooks (no screws, magnets, foam or glue)")
@@ -244,6 +248,37 @@ def main():
     print()
     print("FAILED: " + "; ".join(FAIL) if FAIL else "all checks passed")
     return 1 if FAIL else 0
+
+
+def cables_report(top, kb, tp):
+    print("== charging cables (plug envelopes from measurements.json: cables)")
+    kb_plug, kb_cab, tp_plug, tp_cab = Dk.cables()
+    for name, sh in (("Joro plug", kb_plug), ("Joro cable", kb_cab), ("trackpad plug", tp_plug),
+                     ("trackpad cable", tp_cab)):
+        vt, vk, vp = overlap(sh, top), overlap(sh, kb), overlap(sh, tp)
+        line(vt < 0.5 and vk < 0.5 and vp < 0.5,
+             f"{name} vs dock / Joro / trackpad: {vt:.2f} / {vk:.2f} / {vp:.2f} mm3")
+    for name, sh in (("Joro", kb_plug), ("trackpad", tp_plug)):
+        hits = [(dz, overlap(Pos(0, 0, dz) * sh, top)) for dz in (1, 3, 6, 10, 20)]
+        line(max(v for _, v in hits) < 0.01, f"{name} plug lifts straight out of its open-top slot (device comes "
+             "out with the cable still in): " + ", ".join(f"+{dz} {v:.2f}" for dz, v in hits) + " mm3")
+    x0, x1, zb = P.kb_slot
+    note(f"Joro slot through the back wall: x {x0:.1f}..{x1:.1f} ({x1 - x0:.1f} wide), from z {zb:.1f} up; "
+         f"port centre z {P.kb_port_z:.1f}" + ("" if P.KB_SWITCH[0] is not None else
+                                               "  (mode switch position not measured yet: K18 / K19)"))
+    nx0, nx1, ny0, ny1, nzb = P.tp_notch
+    wall = P.kb_y0 - ny1
+    line(wall >= 0.95, f"trackpad plug notch {nx1 - nx0:.1f} x {ny1 - ny0:.1f} ({P.CAB['C3_tp_plug_type']} plug): "
+                       f"{wall:.2f} mm wall left to the Joro pocket (>= 1.0)")
+    g0, g1 = P.groove
+    skin = P.top_z(g0) - P.groove_hi
+    line(skin >= P.SKIN - 0.01, f"deck skin over the tall part of the cable groove: {skin:.2f} (>= {P.SKIN})")
+    line(P.groove_gap < P.cab_d <= g1 - g0 - 1.0 and P.groove_lo - P.GROOVE_LIP >= P.cab_d + 0.5,
+         f"groove {g1 - g0:.1f} wide x {P.groove_lo:.1f} tall holds a {P.cab_d} cable; lips leave {P.groove_gap:.1f} "
+         f"(press the cable in from below, it stays when the dock is turned over)")
+    sides = [s for s in Dk.holder_specs() if s[1] == "tp" and s[4] == (0, -1)]
+    note("trackpad back springs at x " + ", ".join(f"{s[2][0] + P.SPRING_L / 2:.0f}" for s in sides)
+         + f" (clear of the notch {nx0:.0f}..{nx1:.0f})")
 
 
 def tiles_report(top, cov):
