@@ -302,31 +302,41 @@ def jobs_dock():
                                         dict(pos=(cx + 240, -250, 260), target=(cx, cy, 0), fov=30))
 
     # ---------------- details
-    def kb_springs():
-        c = Dk.box(-1, 70, P.kb_y0 - 3, P.D + 1, -1, 30)
-        render([(top & c, GREY, 1, True)] + [(h & c, SPR) for h in Dk.springs_only()], png("14_kb_springs"),
-               dict(pos=(95, P.kb_y0 + 40, 60), target=(4, P.kb_y0 + 60, 9), fov=32))
-    J["14_kb_springs"] = kb_springs
+    cab = [(c, CAB) for c in Dk.cables()] if P.CABLES else []
+    if P.SPRINGS:
+        def kb_springs():
+            c = Dk.box(-1, 70, P.kb_y0 - 3, P.D + 1, -1, 30)
+            render([(top & c, GREY, 1, True)] + [(h & c, SPR) for h in Dk.springs_only()], png("14_kb_springs"),
+                   dict(pos=(95, P.kb_y0 + 40, 60), target=(4, P.kb_y0 + 60, 9), fov=32))
+        J["14_kb_springs"] = kb_springs
 
-    def tp_springs():
-        c = Dk.box(P.tp_gx0 - 15, P.tp_gx0 + 75, -1, P.cf + 6, -1, 30)
-        render([(top & c, GREY, 1, True)] + [(h & c, SPR) for h in Dk.springs_only()], png("15_tp_springs"),
-               dict(pos=(P.tp_gx0 + 95, 95, 70), target=(P.tp_gx0 + 5, 30, 6), fov=32))
-    J["15_tp_springs"] = tp_springs
+        def tp_springs():
+            c = Dk.box(P.tp_gx0 - 15, P.tp_gx0 + 75, -1, P.cf + 6, -1, 30)
+            render([(top & c, GREY, 1, True)] + [(h & c, SPR) for h in Dk.springs_only()], png("15_tp_springs"),
+                   dict(pos=(P.tp_gx0 + 95, 95, 70), target=(P.tp_gx0 + 5, 30, 6), fov=32))
+        J["15_tp_springs"] = tp_springs
+    if P.CABLES:
+        J["14_cable_xray"] = lambda: render([(top, GREY, 0.35), (kb, KB, 0.25), (tp, TP, 0.35)] + cab, png("14_cable_xray"),
+                                            dict(pos=(cx, cy, 600), target=(cx, cy, 0), ortho=280, up=(0, 1, 0)),
+                                            size=(1500, 1300))
+        J["15_cable_path"] = lambda: render([(top, GREY, 1, True)] + cab, png("15_cable_path"),
+                                            dict(pos=(-120, -200, 260), target=(cx - 40, cy + 20, 0), fov=30))
 
-    def lip_section():
-        y = P.kb_fy + 20.0
-        c = Dk.box(-1, 30, y, P.D + 1, -1, 30)
-        render([(top & c, GREY, 1, True), (kb & c, KB), (caps & c, CAPS)] + [(h & c, SPR) for h in Dk.springs_only()],
-               png("16_lip_section"), dict(pos=(12, y - 200, 10), target=(12, y, 10), ortho=26, up=(0, 0, 1)),
+    def side_section():
+        y = P.kb_fy + 40.0
+        c = Dk.box(-1, 34, y, P.D + 1, -1, 30)
+        render([(top & c, GREY, 1, True), (kb & c, KB), (caps & c, CAPS)] + [(q & c, CAB) for q, _ in cab]
+               + [(h & c, SPR) for h in Dk.springs_only()],
+               png("16_side_section"), dict(pos=(14, y - 200, 10), target=(14, y, 10), ortho=26, up=(0, 0, 1)),
                size=(1200, 900))
-    J["16_lip_section"] = lip_section
+    J["16_side_section"] = side_section
 
     def back_section():
-        x = 80.0
-        c = Dk.box(x, P.W + 1, P.D - 26, P.D + 1, -1, 30)
-        render([(top & c, GREY, 1, True), (kb & c, KB), (caps & c, CAPS)] + [(h & c, SPR) for h in Dk.springs_only()],
-               png("17_back_section"), dict(pos=(x - 200, P.D - 11, 10), target=(x, P.D - 11, 10), ortho=26,
+        x = P.kb_port
+        c = Dk.box(x, P.W + 1, P.D - 26, P.D + 30, -1, 30)
+        render([(top & c, GREY, 1, True), (kb & c, KB), (caps & c, CAPS)] + [(q & c, CAB) for q, _ in cab]
+               + [(h & c, SPR) for h in Dk.springs_only()],
+               png("17_back_section"), dict(pos=(x - 200, P.D - 2, 10), target=(x, P.D - 2, 10), ortho=34,
                                            up=(0, 0, 1)), size=(1200, 900))
     J["17_back_section"] = back_section
 
@@ -362,41 +372,40 @@ def jobs_dock():
     def cross_section():
         yc = P.kb_fy + 20.0
         c = Dk.box(-10, P.W + 10, yc, P.D + 10, -10, 60)
-        render([(top & c, GREY, 1, True), (kb & c, KB), (caps & c, CAPS)] + [(h & c, SPR) for h in Dk.springs_only()],
+        render([(top & c, GREY, 1, True), (kb & c, KB), (caps & c, CAPS)] + [(q & c, CAB) for q, _ in cab]
+               + [(h & c, SPR) for h in Dk.springs_only()],
                png("23_cross_section"), dict(pos=(P.W / 2, yc - 500, 10), target=(P.W / 2, yc, 10), ortho=34,
                                             up=(0, 0, 1)), size=(2400, 330))
     J["23_cross_section"] = cross_section
 
     # ---------------- charging cables
     if P.CABLES:
-        cab = [(c, CAB) for c in Dk.cables()]
         J["24_cables"] = lambda: render([(top, BLACK)] + dev + cab, png("24_cables"),
                                         dict(pos=(-170, -230, 260), target=(cx - 20, cy + 10, 0), fov=30))
-        J["25_kb_cable_slot"] = lambda: render([(top, GREY, 1, True), (kb, KB), (caps, CAPS)] + cab, png("25_kb_cable_slot"),
-                                               dict(pos=(P.kb_port + 70, P.D + 90, 70), target=(P.kb_port, P.D - 5, 8),
-                                                    fov=32))
+        J["25_back_window"] = lambda: render([(top, BLACK), (kb, KB), (caps, CAPS), (tp, TP)] + cab, png("25_back_window"),
+                                             dict(pos=(P.kb_port - 120, P.D + 220, 140),
+                                                  target=(P.kb_port + 60, P.D - 20, 5), fov=30))
         nx0, nx1, ny0, ny1, nzb = P.tp_notch
         J["26_tp_cable_notch"] = lambda: render(           # seen from behind, Joro left out, trackpad half-way in
             [(top, GREY, 1, True), (lift(tp, 30), TP)] + [(lift(c, 30), CAB) for c in Dk.cables()[2:3]]
             + [(c, CAB) for c in Dk.cables()[3:4]],
             png("26_tp_cable_notch"), dict(pos=((nx0 + nx1) / 2 - 110, ny1 + 150, 150),
                                            target=((nx0 + nx1) / 2 - 20, ny0 - 10, 12), fov=32))
-        J["27_cable_underside"] = lambda: render([(top, GREY, 1, True)] + cab, png("27_cable_underside"),
-                                                 dict(pos=(cx + 150, -250, -330), target=(cx, cy, 5), fov=30))
 
-        def groove_section():
-            x = 30.0
-            c = Dk.box(x, P.W + 1, P.groove[0] - 14, P.groove[1] + 14, -1, 30)
-            render([(top & c, GREY, 1, True)] + [(q & c, CAB) for q in Dk.cables()],
-                   png("28_groove_section"), dict(pos=(x - 200, sum(P.groove) / 2, 6), target=(x, sum(P.groove) / 2, 6),
-                                                  ortho=22, up=(0, 0, 1)), size=(1400, 900))
-        J["28_groove_section"] = groove_section
+        def drop_section():
+            x = sum(P.tp_drop) / 2
+            c = Dk.box(x, P.W + 1, P.tp_gy1 - 25, P.kb_y0 + 25, -1, 30)
+            render([(top & c, GREY, 1, True), (tp & c, TP), (kb & c, KB), (caps & c, CAPS)]
+                   + [(q & c, CAB) for q, _ in cab], png("28_drop_section"),
+                   dict(pos=(x - 200, P.kb_y0 - 2, 8), target=(x, P.kb_y0 - 2, 8), ortho=34, up=(0, 0, 1)),
+                   size=(1400, 900))
+        J["28_drop_section"] = drop_section
 
         def notch_section():
             x = P.tp_port - 4.0
             c = Dk.box(x, P.W + 1, P.tp_gy1 - 25, P.kb_y0 + 15, -1, 30)
             render([(top & c, GREY, 1, True), (tp & c, TP), (kb & c, KB), (caps & c, CAPS)]
-                   + [(q & c, CAB) for q in Dk.cables()], png("29_notch_section"),
+                   + [(q & c, CAB) for q, _ in cab], png("29_notch_section"),
                    dict(pos=(x - 200, P.tp_gy1 + 5, 8), target=(x, P.tp_gy1 + 5, 8), ortho=30, up=(0, 0, 1)),
                    size=(1400, 900))
         J["29_notch_section"] = notch_section
@@ -412,6 +421,8 @@ def jobs_dock():
                                       (0, 0, 1), P.W + 20, 40)
     J["v_dock_side"] = lambda: ortho("v_dock_side", [(top, GREY, 1, True)], (P.W + 600, cy, P.H / 2), (P.W, cy, P.H / 2),
                                      (0, 0, 1), P.D + 20, 40)   # +y (back) on the right
+    J["v_dock_back"] = lambda: ortho("v_dock_back", [(top, GREY, 1, True)], (cx, P.D + 600, P.H / 2), (cx, P.D, P.H / 2),
+                                     (0, 0, 1), P.W + 20, 40)   # seen from behind: x runs right to left
     return J
 
 
@@ -453,13 +464,12 @@ def drawings_dock():
         s.text(X(0), sy0 + side_h + 50, f"键盘铝面比顶面低 {P.KB_SKIN}，开口左右和后面各留 {P.KB_GAP} 缝，前面贴着隔断；"
                                         f"触控板玻璃低 {P.TP_DROP}，四周 {P.TP_CLR} 缝。", 15)
         if P.CABLES:
-            kx0, kx1, kzb = P.kb_slot
-            s.dim(X(kx0), Y(P.D) + 48, X(kx1), Y(P.D) + 48, f"键盘线口 {f(kx1 - kx0)}", side=1, size=15)
             nx0, nx1, ny0, ny1, nzb = P.tp_notch
             s.dim(X(nx0), Y(ny1) - 26, X(nx1), Y(ny1) - 26, f"触控板插头缺口 {f(nx1 - nx0)} × {f(ny1 - ny0)}",
                   side=-1, size=15)
-            s.text(X(0), sy0 + side_h + 76, f"键盘线口从顶面开到离桌面 {f(kzb)}；触控板插头缺口从顶面开到离桌面 {f(nzb)}，"
-                                            f"下面接走线槽。", 15)
+            s.text(X(0), sy0 + side_h + 76, f"触控板插头缺口从顶面开到离桌面 {f(nzb)}。走线通道都在内部，"
+                                            f"顶面和底面都看不到；出线口见部件图 2。", 15)
+
     views = [(png("v_dock_top"), ox, oy, tw, th, "俯视图（顶面朝上）"),
              (png("v_dock_front"), ox, fy0, tw, 40 * S, "主视图（从前面看）"),
              (png("v_dock_side"), sx0, sy0, side_w, side_h, "右视图（从右边看）：楔形")]
@@ -469,6 +479,8 @@ def drawings_dock():
     # bottom view: seen from below, so left and right swap
     XB = lambda x: ox + tw / 2 - (x - P.W / 2) * S
     w, l = P.PUSH_HOLE
+    by0, bh = oy + th + 90, 40 * S                          # back view under it
+    BZ = lambda z: by0 + bh / 2 - (z - P.H / 2) * S
 
     def bottom_dims(s):
         s.dim(XB(P.W), Y(P.D) - 30, XB(0), Y(P.D) - 30, f"总宽 {f(P.W)}", side=-1)
@@ -482,16 +494,19 @@ def drawings_dock():
             s.text(XB(P.W - 40), Y(60), "掌托下面是敞开的加强筋", 16, anchor="middle")
             s.text(XB(40), Y(60), "（打印时不能有封闭空腔）", 16, anchor="middle")
         if P.CABLES:
-            g0, g1 = P.groove
-            xs = 0.0 if P.TP_CABLE_SIDE == "left" else P.W
-            xn = P.tp_notch[1] if P.TP_CABLE_SIDE == "left" else P.tp_notch[0]
-            s.dim(XB(xs), Y(g1) - 46, XB(xn), Y(g1) - 46, f"触控板走线槽 {f(g1 - g0)} 宽，槽口 {f(P.groove_gap)}",
-                  side=-1, size=15)
-            s.dim(XB(xs) + (-30 if xs > 0 else 30), Y(0), XB(xs) + (-30 if xs > 0 else 30), Y(g0), f"{f(g0)}",
-                  side=1, size=15, off=10)
+            x0, x1, z0, z1 = P.kb_window
+            XK = lambda x: ox + tw / 2 - (x - P.W / 2) * S          # back view: seen from behind, x mirrored
+            s.dim(XK(x1), BZ(z1) - 24, XK(x0), BZ(z1) - 24, f"出线口 {f(x1 - x0)} 宽", side=-1, size=15)
+            s.dim(XK(x0) + 24, BZ(z0), XK(x0) + 24, BZ(z1), f"高 {f(z1 - z0)}", side=-1, size=15, off=10)
+            s.dim(XK(0), BZ(-6), XK(x0), BZ(-6), f"{f(x0)}（到正放时的左边）", side=1, size=15)
+            s.text(X(0), by0 + bh + 50, f"两根线从同一个出线口出来：键盘的插头和触控板的线并排（或上下）穿过。"
+                                        f"出线口底边离桌面 {f(z0)}。", 15)
         s.text(X(0), Y(0) + 70, "孔的位置从键盘那一侧（翻过来以后在右手边）量起：数字是到主板左边缘（正放时的左边）的距离。", 15)
     views = [(png("v_dock_bottom"), ox, oy, tw, th, "仰视图（翻过来看底面，左右和正放时相反）")]
-    sheet("D2_dock_bottom", "部件图 2　主板底面：取出孔和走线槽" if P.CABLES else "部件图 2　主板底面：两个取出孔", views, [bottom_dims], int(ox + tw + 300), int(oy + th + 120))
+    if P.CABLES:
+        views.append((png("v_dock_back"), ox, by0, tw, bh, "后视图（从后面看，左右和正放时相反）"))
+    sheet("D2_dock_bottom", "部件图 2　主板底面和后面：取出孔、出线口" if P.CABLES else "部件图 2　主板底面：两个取出孔",
+          views, [bottom_dims], int(ox + tw + 300), int((by0 + bh + 110) if P.CABLES else (oy + th + 120)))
 
 def models():
     """site/models.json for the interactive page: each mesh as base64 float32 xyz triples (3 per triangle)."""

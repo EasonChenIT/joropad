@@ -81,7 +81,10 @@ def order_note(parts):
     t += "文件 Files: " + ", ".join(f"{f}.stl ({c} {e})" for f, c, e, _ in parts) + "\n" + COMMON
     t += ("数量 Qty: 1 件（只有这一个零件）/ 1 piece (this is the only part).\n" if one else
           "数量 Qty: 各 1 件 / 1 of each.\n")
-    t += ("不要打磨或额外后处理：零件上有 1 mm 的弹片 / No sanding or extra post-processing: the part has 1 mm spring fingers.\n"
+    t += ("不要打磨或额外后处理：两个口袋按设备尺寸开，只留很小的间隙 / No sanding or extra post-processing: the two "
+          "pockets are sized to the devices with small gaps.\n"
+          if one and not P.SPRINGS else
+          "不要打磨或额外后处理：零件上有 1 mm 的弹片 / No sanding or extra post-processing: the part has 1 mm spring fingers.\n"
           if one else "不要打磨或额外后处理：零件上有 1 mm 的弹片和卡扣 / No sanding or extra post-processing: "
                       "the parts have 1 mm spring fingers and snap clips.\n")
     t += ("外观面 Cosmetic face: 顶面（有两个大开口的那一面）/ the top face (the one with the two large openings).\n" if one else
@@ -93,9 +96,9 @@ def order_note(parts):
     if P.ONE_PIECE:
         t += ("底面的两个长圆孔是取出设备用的手指孔，是设计如此。/ The two slots through the bottom are finger holes, on purpose.\n")
     if P.CABLES:
-        t += ("后边的开口、触控板后面的缺口和底面的长槽是充电线的走线位置，是设计如此。\n"
-              "    The slot in the back edge, the notch behind the trackpad opening and the groove in the bottom are "
-              "cable paths, on purpose.\n")
+        t += ("后面的方孔、触控板后面的缺口和口袋边沿下面的空间是充电线的走线位置，是设计如此。\n"
+              "    The window in the back face, the notch behind the trackpad opening and the spaces under the pocket rims "
+              "are cable paths, on purpose.\n")
     if P.SOLID_PALM:
         t += (f"零件是实心的（没有封闭空腔），最厚处约 {P.H_BACK:.1f} mm。/ The part is solid (no enclosed cavities), "
               f"up to about {P.H_BACK:.1f} mm thick.\n")

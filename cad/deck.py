@@ -1,7 +1,7 @@
 """Deck geometry on a real B-rep kernel (build123d / OpenCascade).
 
-top_case()  : service (one-piece): the whole dock - solid palm rests, two open pockets with lips, support
-              rails, spring fingers, push-out holes, charging-cable slot / notch / groove
+top_case()  : service (one-piece): the whole dock - solid, two plain pockets, support rails, push-out holes,
+              hidden charging-cable channels and one back window for both cables
               lid / fdm: panel + walls + palm isogrid + trackpad pocket + ribs + bosses
               (fdm: + socket cradles, screw holes; lid: + trackpad rails, pin holes, hook grooves, finger notch -
                the whole top case lifts off)
@@ -9,7 +9,7 @@ cover()     : None for the one-piece dock
               fdm: inset bottom plate with countersunk screws and socket keepers
               lid: full-footprint solid tray with keyboard rails, alignment pins, back hooks, snap clips
 keyboard(), keycaps(), trackpad() : simplified device envelopes for interference checks and renders
-cables()    : plug housings + cables (envelopes) in their slot, notch and groove
+cables()    : plug housings + cables (envelopes) in their notch, channels and window
 All solids are in assembly coordinates (see params.py).
 """
 import math
@@ -71,9 +71,9 @@ def capped(sk, z0, c):
 
 
 def top_face(body):
-    """The deck's top face: the largest planar face facing up."""
-    ups = [f for f in body.faces() if f.geom_type.name == "PLANE" and f.normal_at().Z > 0.99]
-    return max(ups, key=lambda f: f.area)
+    """The deck's top face: the highest large planar face facing up (a pocket floor can be larger)."""
+    ups = [f for f in body.faces() if f.geom_type.name == "PLANE" and f.normal_at().Z > 0.99 and f.area > 2000.0]
+    return max(ups, key=lambda f: f.center().Z)
 
 
 def lattice_lines(region_bbox, period, width, x_anchor):
@@ -281,29 +281,28 @@ def open_bottom():
     return Sketch() + (front - structure_sketch()).faces()
 
 
-def kb_cable_slot():
-    """Open-top slot through the back wall at the Joro's port (and mode switch): the plug goes in from behind."""
-    x0, x1, zb = P.kb_slot
-    return box(x0, x1, P.kb_tb - 1.0, P.D + 1.0, zb, P.H + 1.0)
+def kb_cable_cuts():
+    """Hidden channels under the rims beside and behind the Joro (open toward its pocket, so the cable is laid in
+    while the Joro is out), and ONE window through the back wall for both cables."""
+    sx0, sx1 = P.side_bay
+    bx0, bx1 = P.back_bay
+    # the side channel reaches into the (empty) pocket past the opening's corner radius, so the cable can turn the
+    # corner under the rim and no thin sliver is left where the channel meets the rounded corner
+    reach = P.KB_R + P.KB_GAP + 0.5
+    sx0, sx1 = (sx0, sx1 + reach) if P.TP_CABLE_SIDE == "left" else (sx0 - reach, sx1)
+    bays = (rect(sx0, P.kb_y0, sx1, P.kb_end) + rect(bx0, P.kb_tb - 1.0, bx1, P.kb_end)) & inner_outline()
+    x0, x1, z0, z1 = P.kb_window
+    return [capped(bays, P.COVER_T, -P.SKIN), box(x0, x1, P.kb_end - 0.5, P.D + 1.0, z0, z1)]
 
 
 def tp_cable_cuts():
-    """Trackpad: open-top notch behind the glass for the plug, and the groove under the divider (open to the
-    desk, lips at its mouth hold the cable) out through the side wall. Tall next to the notch, low further out."""
+    """Trackpad: open-top notch behind the glass for the plug; next to it a channel under the divider skin (closed
+    on top, open toward the Joro pocket) where the cable drops to the floor and passes under the Joro's front."""
     x0, x1, y0, y1, zb = P.tp_notch
     notch = box(x0, x1, y0, y1, zb, P.H + 1.0)
-    g0, g1 = P.groove
-    hi, lo = P.groove_hi, P.groove_lo
-    if P.TP_CABLE_SIDE == "left":
-        pts = [(-1.0, -1.0), (x1, -1.0), (x1, hi), (x0 - 15.0, hi), (x0 - 35.0, lo), (-1.0, lo)]
-    else:
-        pts = [(P.W + 1.0, -1.0), (x0, -1.0), (x0, hi), (x1 + 15.0, hi), (x1 + 35.0, lo), (P.W + 1.0, lo)][::-1]
-    # (counter-clockwise in x-z either way: a clockwise profile would extrude toward +y)
-    tun = Pos(0, g1, 0) * extrude(Plane.XZ * Polygon(*pts, align=None), g1 - g0)      # Plane.XZ extrudes toward -y
-    lw = (g1 - g0 - P.groove_gap) / 2
-    lips = [box(-2.0, P.W + 2.0, g0 - 0.01, g0 + lw, -2.0, P.GROOVE_LIP),
-            box(-2.0, P.W + 2.0, g1 - lw, g1 + 0.01, -2.0, P.GROOVE_LIP)]
-    return [notch, cut(tun, lips)]
+    d0, d1 = P.tp_drop
+    drop = box(d0, d1, P.groove[0], P.kb_y0 + 0.5, P.COVER_T, P.groove_hi)
+    return [notch, drop]
 
 
 def _rod(pts, r):
@@ -318,7 +317,8 @@ def _rod(pts, r):
 
 @lru_cache(None)
 def _cables():
-    """Envelopes: Joro plug + cable straight back; trackpad side-angle plug + cable in the groove, out the side."""
+    """Envelopes: Joro plug + cable straight back; trackpad side-angle plug + cable through the hidden channels,
+    out of the same back window."""
     if not P.CABLES:
         return ()
     C = P.CAB
@@ -339,14 +339,18 @@ def _cables():
     tp_plug = tilt(box(xa, xb, y1 + e, y1 + dep, tz - t2 / 2, tz + t2 / 2), y1, tz, P.pt)
     r = P.cab_d / 2
     yc = sum(P.groove) / 2
-    xn = P.tp_notch[0] if sg < 0 else P.tp_notch[1]
-    z_lo = P.GROOVE_LIP + r + 0.05                            # resting on the lips
-    x_out = -45.0 if sg < 0 else P.W + 45.0
+    zf = P.COVER_T + r + 0.1                                  # lying on the floor
     if C["C3_tp_plug_type"] == "elbow":                       # leaves the strain relief sideways
         head = [(P.tp_port + sg * (rc - 1.0), yc, tz)]
     else:                                                     # leaves the end of the housing, bends sideways
         head = [(P.tp_port, y1 + dep - 1.0, tz), (P.tp_port, yc - 2.0, tz), (P.tp_port + sg * 2.0 * P.cab_d, yc, tz)]
-    tp_cab = _rod(head + [(xn + sg * 15.0, yc, tz), (xn + sg * 35.0, yc, z_lo), (x_out, yc, z_lo)], r)
+    xe = head[-1][0]
+    ys = P.kb_y0 + r + 0.6                                    # front strip of the Joro pocket, under its raised front
+    sx = sum(P.side_bay) / 2                                  # channel under the side rim
+    yb = P.kb_end - r - 0.5                                   # channel under the back rim
+    tp_cab = _rod(head + [(xe + sg * 10.0, yc, zf + 1.0), (xe + sg * 18.0, ys, zf), (sx, ys, zf),
+                          (sx, yb - 4.0, zf), (sx - sg * 4.0, yb, zf), (P.tp_exit_x, yb, zf),
+                          (P.tp_exit_x, P.D + 45.0, zf)], r)
     return (kb_plug, kb_cab, tp_plug, tp_cab)
 
 
@@ -363,12 +367,11 @@ def one_piece():
     if P.SOLID_PALM:
         # solid palm rests and divider, flat bottom: only the two device pockets (and the cable paths) are cut
         openings = [prism(tp_off(P.TP_CLR), P.COVER_T, P.H + 1), prism(kb_open(), P.COVER_T, P.H + 1)]
-        body = cut(body, [capped(bay(), P.COVER_T, -P.SKIN), capped(ring(), P.COVER_T, -P.SKIN)] + openings)
+        under_lips = [capped(bay(), P.COVER_T, -P.SKIN), capped(ring(), P.COVER_T, -P.SKIN)] if P.SPRINGS else []
+        body = cut(body, under_lips + openings)
         if P.CABLES:
-            body = cut(body, tp_cable_cuts())
+            body = cut(body, tp_cable_cuts() + kb_cable_cuts())
         body = chamfer([e for w in top_face(body).inner_wires() for e in w.edges()], P.PC)
-        if P.CABLES:
-            body = cut(body, [kb_cable_slot()])
         return fuse(body, kb_rail_solids() + tp_rail_solids() + holders())
     body = cut(body, [capped(inner_outline(), P.COVER_T, -P.SKIN)])               # hollow between floor and panel
     openings = [prism(tp_off(P.TP_CLR), P.COVER_T, P.H + 1), prism(kb_open(), P.COVER_T, P.H + 1)]
@@ -502,6 +505,8 @@ def holder_specs():
     Opposing springs centre each device, so the bureau's scale error splits evenly between both sides.
     The Joro's front edge rests on the seam rib (a short span, so a one-sided datum is fine there)."""
     s = []
+    if not P.SPRINGS:                                     # one-piece: plain pockets
+        return s
     pre = P.SPRING_PRELOAD
     tana_k, tana_t = math.tan(P.pk), math.tan(P.pt)
     L_ = P.SPRING_L
@@ -520,7 +525,7 @@ def holder_specs():
     zb1 = P.z_in_top(P.D - P.WALL - P.KB_CLR_B - 2.0) - 0.2 if top_load else z_tb - 1.0
     zb0 = zb1 - 7.45
     gap_b = (P.D - P.WALL) - (kb_tb - (z_tb - zb1) * tana_k)   # back face leans back: closest to the wall at the top
-    slot = (P.kb_slot[0] - 1.5, P.kb_slot[1] + 1.5) if P.CABLES else None
+    slot = (P.kb_window[0] - 1.5, P.kb_window[1] + 1.5) if P.CABLES else None
     for xc in (80.0, P.W / 2, P.W - 80.0):
         xc = _clear_of(xc, L_ / 2 + 1.0, slot, P.CORNER_R + 2.0, P.W - P.CORNER_R - 2.0)
         s.append(("spring", "kb", (xc - L_ / 2, P.D - P.WALL), (1, 0), (0, -1), gap_b + pre, zb0, zb1, not top_load))
@@ -641,7 +646,8 @@ def rail(x, y0, y1, ztop, width=2.0, zb=None):
 
 
 def kb_rail_solids():
-    r = [rail(x, P.kb_fy + 3, P.kb_end - 3, lambda y: P.kb_bottom(y) - P.KB_PAD) for x in P.kb_rails]
+    y0 = P.kb_rail_y0 if P.CABLES else P.kb_fy + 3       # cables: the strip under the Joro's front stays free
+    r = [rail(x, y0, P.kb_end - 3, lambda y: P.kb_bottom(y) - P.KB_PAD) for x in P.kb_rails]
     return [q for q in r if q is not None]
 
 

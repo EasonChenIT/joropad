@@ -85,12 +85,12 @@ footer { color: var(--muted); font-size: .85rem; }
   <header>
     <h1>Joro 键盘 + Magic Trackpad 主板</h1>
     <ul class="spec">
-      <li>外形 <span class="num">306.8 × 250.0</span> mm，楔形：前高 <span class="num">12.0</span> / 后高 <span class="num">18.5</span> mm</li>
-      <li>一整件 MJF 尼龙 PA12，实心掌托，底面平整</li>
-      <li>充电线：键盘从后边出线，触控板从左侧出线</li>
+      <li>外形 <span class="num">316.0 × 252.5</span> mm，楔形：前高 <span class="num">12.0</span> / 后高 <span class="num">18.6</span> mm</li>
+      <li>一整件 MJF 尼龙 PA12，实心，底面整个是平的</li>
+      <li>两根充电线藏在里面，从后面同一个口出来</li>
       <li>键盘、触控板从上面放进去</li>
       <li>底下有孔，往上一推就能取出</li>
-      <li>打印弹片夹住设备，不用泡棉</li>
+      <li>没有弹片：口袋按设备尺寸开，直接放进去</li>
       <li>键盘铝面、触控板玻璃都比面板低 <span class="num">0.3</span> mm</li>
     </ul>
     <p class="note">尺寸按目前的估计值生成；键盘和触控板实测后，外形会有零点几毫米的变化，结构不变。</p>
@@ -151,7 +151,7 @@ footer { color: var(--muted); font-size: .85rem; }
   </section>
   <section>
     <h2>充电线走线</h2>
-    <p class="note">橙色是插头和线的外形（按估计尺寸画的）。键盘用普通直头线；触控板用侧弯头线，插头卡在玻璃后面的缺口里，线从底面的槽走到左侧。</p>
+    <p class="note">橙色是插头和线的外形（按估计尺寸画的）。键盘用普通直头线，从后面的出线口插进去；触控板用侧弯头线，插头卡在玻璃后面的缺口里，线在主板里面绕到后面，和键盘的线从同一个口出来。装好以后只看得到触控板后面那一小块插头。</p>
     <div class="grid" id="g-cable"></div>
   </section>
   <section>
@@ -187,32 +187,31 @@ const G = {
     ["02_front_low", "正前方低角度", "前缘 12 mm 高，手腕靠在这里"],
     ["03_rear_right", "后右方", "背面和右侧都是完整的外墙"],
     ["05_top_plan", "俯视", "键盘开口两侧和后面 0.8 mm 缝，触控板开口四周 0.5 mm 缝"],
-    ["06_bottom", "底面", "整个底面是平的，只有两个取出孔和一条走线槽"],
+    ["06_bottom", "底面", "整个底面是平的，只有两个取出孔"],
   ],
   "g-parts": [
     ["09_dock_empty", "空主板", "两个口袋，中间是 11.5 mm 的隔断；隔断上的缺口放触控板的插头"],
     ["10_dock_plan", "空主板俯视", "口袋底部的支撑条和取出孔"],
     ["13_dock_black", "空主板（染黑）", "实际颜色"],
-    ["11_dock_underside", "底面", "掌托是实心的，底面平整"],
-    ["12_dock_underside_plan", "底面俯视", "两个长圆孔，手指从这里往上推；长槽是触控板的走线槽"],
+    ["11_dock_underside", "底面", "实心，底面整个是平的"],
+    ["12_dock_underside_plan", "底面俯视", "两个长圆孔，手指从这里往上推"],
   ],
   "g-open": [
-    ["07_drop_in", "放进去", "键盘、触控板直接从上面往下放，弹片有导向斜面"],
+    ["07_drop_in", "放进去", "键盘、触控板直接从上面往下放，口袋四周只留 0.5–0.8 mm 缝"],
     ["08_push_out", "取出来", "把主板拿起来，手指从底下的孔往上推，设备就冒出来"],
   ],
   "g-cable": [
-    ["24_cables", "两根线怎么走", "键盘的线从后边直接出去；触控板的线从左侧出去"],
-    ["25_kb_cable_slot", "键盘线口", "后墙上开口，直头插头从后面插进 Joro，旁边留给模式开关"],
+    ["24_cables", "两根线从同一个口出来", "装好以后线都藏在里面，只在后面露出来"],
+    ["14_cable_xray", "透视：线在里面怎么走", "触控板的线从插头往左，钻到键盘前沿下面，沿左边和后边的边沿下面绕到出线口"],
+    ["15_cable_path", "空主板里的走线", "拿掉键盘和触控板，线沿着口袋边沿下面的通道走"],
+    ["25_back_window", "后面的出线口", "键盘的插头从这里插进去，触控板的线也从这里出去"],
     ["26_tp_cable_notch", "触控板插头缺口", "插好侧弯头线的触控板直接往下放，插头落进缺口"],
     ["29_notch_section", "缺口剖面", "插头在触控板和键盘之间，离键盘口袋还有 1 mm 墙"],
-    ["27_cable_underside", "底面走线槽", "线从缺口下面沿着槽走到左侧出去"],
-    ["28_groove_section", "走线槽剖面", "槽口两边有小唇边，线按进去以后翻过来也不会掉"],
+    ["28_drop_section", "线下到键盘下面", "线在隔断下面降到底，从键盘前沿下面穿过去"],
+    ["16_side_section", "左边边沿剖面", "键盘左边的边沿下面是走线通道，从上面看不到"],
+    ["17_back_section", "后边剖面", "键盘后面的边沿下面也是通道，插头从出线口伸进来"],
   ],
   "g-detail": [
-    ["14_kb_springs", "键盘口袋的弹片", "左右各 2 片、后面 3 片，藏在开口边沿下面"],
-    ["15_tp_springs", "触控板口袋的弹片", "四边各 2 片，前后两边一样软，玻璃自动居中"],
-    ["16_lip_section", "键盘侧边剖面", "开口边沿盖住弹片，从上面看不到"],
-    ["17_back_section", "键盘后面剖面", "后面 3 片弹片把键盘推向前面的隔断"],
     ["18_hole_section", "取出孔剖面", "手指穿过底板直接顶到触控板底面"],
     ["19_palm_section", "掌托剖面", "掌托是实心的"],
     ["20_key_corner", "键盘开口角", "键盘铝面比面板低 0.3 mm"],
@@ -220,12 +219,12 @@ const G = {
   ],
   "g-section": [
     ["22_long_section", "纵向剖面（中间）", "顶面前低后高；键盘和触控板的顶面都和它平行"],
-    ["23_cross_section", "横向剖面（键盘处）", "键盘左右两侧的弹片把它推到正中"],
-    ["04_left_side", "左侧", "楔形：前缘 12.0 mm 给手腕靠，后缘 18.5 mm"],
+    ["23_cross_section", "横向剖面（键盘处）", "键盘左边的边沿下面是走线通道"],
+    ["04_left_side", "左侧", "楔形：前缘 12.0 mm 给手腕靠，后缘 18.6 mm"],
   ],
   "g-draw": [
     ["D1_dock_drawing", "部件图 1：主板", "外形、开口尺寸和楔形侧视"],
-    ["D2_dock_bottom", "部件图 2：底面", "两个取出孔和走线槽的位置"],
+    ["D2_dock_bottom", "部件图 2：底面和后面", "两个取出孔和后面出线口的位置"],
   ],
 };
 const lb = document.getElementById("lightbox");
@@ -297,7 +296,7 @@ lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });
   scene.add(mDock, mKb, mTp);
   const cabMat = new THREE.MeshStandardMaterial({ color: 0xe07b2c, roughness: 0.6, side: THREE.DoubleSide });
   const cab = new THREE.Group();
-  const mKbCab = data.kb_cable ? new THREE.Mesh(mesh("kb_cable"), cabMat) : null;     // follows the Joro
+  const mKbCab = data.kb_cable ? new THREE.Mesh(mesh("kb_cable"), cabMat) : null;     // unplugged before lifting
   const mTpPlug = data.tp_plug ? new THREE.Mesh(mesh("tp_plug"), cabMat) : null;     // follows the trackpad
   const mTpCab = data.tp_cable ? new THREE.Mesh(mesh("tp_cable"), cabMat) : null;    // stays in its groove
   [mKbCab, mTpPlug, mTpCab].forEach((m) => m && cab.add(m));
@@ -338,7 +337,7 @@ lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });
   sCut.max = Math.round(W);
   function apply() {
     mKb.position.z = +sKb.value; mTp.position.z = +sTp.value;
-    if (mKbCab) mKbCab.position.z = +sKb.value;
+    if (mKbCab) mKbCab.visible = +sKb.value === 0;            // the Joro's plug comes out the back first
     if (mTpPlug) mTpPlug.position.z = +sTp.value;
     document.getElementById("o-kb").textContent = sKb.value + " mm";
     document.getElementById("o-tp").textContent = sTp.value + " mm";

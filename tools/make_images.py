@@ -92,9 +92,14 @@ def main(which=None):
         if P.CABLES:
             render([(top, CASE), (kb, KB), (caps, CAPS), (tp, TP)] + [(c, SOCK) for c in Dk.cables()],
                    os.path.join(IMG, PFX + "cables.png"), dict(pos=(-170, -230, 260), target=(cx - 20, cy + 10, 0), fov=30))
-        c = Dk.box(-1, 70, P.kb_y0 - 3, P.D + 1, -1, 30)
-        render([(top & c, CASE)] + [(h & c, "#d08030") for h in Dk.springs_only()], os.path.join(IMG, PFX + "springs.png"),
-               dict(pos=(95, P.kb_y0 + 40, 60), target=(4, P.kb_y0 + 60, 9), fov=32))
+        if P.SPRINGS:
+            c = Dk.box(-1, 70, P.kb_y0 - 3, P.D + 1, -1, 30)
+            render([(top & c, CASE)] + [(h & c, "#d08030") for h in Dk.springs_only()], os.path.join(IMG, PFX + "springs.png"),
+                   dict(pos=(95, P.kb_y0 + 40, 60), target=(4, P.kb_y0 + 60, 9), fov=32))
+        if P.CABLES:                                          # X-ray: the hidden cable path
+            render([(top, CASE, 0.35), (kb, KB, 0.25), (tp, TP, 0.35)] + [(c, SOCK) for c in Dk.cables()],
+                   os.path.join(IMG, PFX + "xray.png"), dict(pos=(cx, cy, 600), target=(cx, cy, 0), ortho=280, up=(0, 1, 0)),
+                   size=(1500, 1300))
     if P.LID:
         jobs["lid"] = lid_open
         jobs["details"] = details

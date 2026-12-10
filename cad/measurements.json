@@ -33,7 +33,7 @@
   "T9_tp_port_from_left": 116.0,
   "T10_tp_port_height": 5.5,
   "cables": {
-    "_note": "Plug housings of the two charging cables (the plastic / metal shell, not the metal tip that goes into the port). Joro: any straight cable. Trackpad: 'elbow' = a left/right-angle plug whose cable leaves sideways, parallel to the plug's wide face; 'straight' also works but makes the divider much wider.",
+    "_note": "Plug housings of the two charging cables (the plastic / metal shell, not the metal tip that goes into the port). Joro: any straight cable. Trackpad: 'elbow' = a left/right-angle plug whose cable leaves sideways, parallel to the plug's wide face; 'straight' also works but makes the divider much wider. C9/C10: the plug at the computer end of the trackpad cable, which is pushed out through the back opening.",
     "C1_kb_plug_width": 12.0,
     "C2_kb_plug_thickness": 6.5,
     "C3_tp_plug_type": "elbow",
@@ -41,7 +41,9 @@
     "C5_tp_plug_thickness": 6.5,
     "C6_tp_plug_reach_cable_side": 24.0,
     "C7_tp_plug_reach_other_side": 6.5,
-    "C8_tp_cable_d": 4.0
+    "C8_tp_cable_d": 4.0,
+    "C9_tp_far_plug_width": 12.4,
+    "C10_tp_far_plug_thickness": 6.5
   },
   "fdm_ports": {
     "U1_socket_body_width": 11.0,
