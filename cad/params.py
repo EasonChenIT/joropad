@@ -54,6 +54,7 @@ TP_FRONT_H, TP_BACK_H = M["T3_tp_front_height"], M["T4_tp_back_height"]
 TP_R = _R(M["T5_tp_corner_d"])
 TP_PORT_X = M["T9_tp_port_from_left"]               # port centre <- left edge (seen from the front)
 TP_PORT_Z = M["T10_tp_port_height"]                  # port centre above the desk, trackpad flat on the desk
+TP_SWITCH = (M.get("T12_tp_switch_from_left"), M.get("T13_tp_switch_height"), M.get("T14_tp_switch_width"))
 PLUG_HEAD = FP["P1_plug_head_length"]
 PLUG_W = FP["P2_plug_head_width"]
 
@@ -64,16 +65,24 @@ SOLID_PALM = ONE_PIECE                    # one-piece: palm rests and divider so
 SPRINGS = not ONE_PIECE                   # printed spring fingers (lid); the one-piece has plain pockets
 CABLES = ONE_PIECE                        # one-piece: cables hidden under the Joro, one shared window in the back wall
 TP_CABLE_SIDE = "right"                   # side the trackpad's side-angle plug sends its cable ("left" / "right")
-KB_SWITCH_ACCESS = False                  # True: widen the back window so the Joro's WIRED switch can be reached
+KB_SWITCH_ACCESS = True                   # the Joro's WIRED / BT switch can be reached (window: widen the back
+                                          #   window to it; one piece with the socket: a finger notch from the top)
+TP_SWITCH_ACCESS = True                   # finger notch in the divider at the trackpad's power switch
 FOOT_MARGIN = 3.0                         # (posts under the feet: only when DEVICES_FLAT is off)
 DEVICES_FLAT = ONE_PIECE                  # like the Taobao stand: both devices lie flat in their pockets and the
                                           #   deck slope follows them (the Joro on its own feet on a flat floor)
 GROOVE_BASE = 1.2                         # solid left under the cable groove (the bottom stays one flat face)
 CABLE_BEND_R = 15.0                       # smallest bend radius the trackpad cable is given (durability)
 GROOVE_TURN_R = 25.0                      # radius of the groove's two turns under the Joro
-SLOT_COVER = True                         # straight route: a small printed plate hides the trackpad plug slot
-SPLITTER = True                           # straight route: one 1-to-2 cable; junction + Joro plug in a covered bay
-                                          #   behind the Joro, one trunk out of the back
+SLOT_COVER = False                        # straight route: a separate printed plate hides the trackpad plug slot
+SLOT_ROOF = True                          # straight route: the deck itself roofs the slot (one part); the plug goes
+                                          #   in from behind, through the tunnel, after the trackpad is in
+SPLITTER = False                          # 1-to-2 cable hidden in a covered bay behind the Joro (superseded: the
+                                          #   user plugs the 1-to-2 cable in outside)
+TP_SOCKET = True                          # the trackpad's cable is a USB-C male-to-female extension; its socket sits
+                                          #   next to the Joro's port, so the back shows two USB-C sockets
+SOCK_LIP = 1.2                            # back wall left in front of the socket's face (keeps it from pulling out)
+SOCK_FIT = 0.2                            # gap round the socket housing in its pocket
 LID_T = 2.0                               # bay lid plate thickness
 COVER_LEDGE = 1.2                         # ledge around the slot that the plate rests on
 COVER_FIT = 0.15                          # gap between the plate and its recess, per side
@@ -242,7 +251,9 @@ if KB_TOTAL_H:
     KEY_TRAVEL = _k10 - M["K11_keycap_above_plate_pressed"]
 TP_STRAIGHT = ONE_PIECE and CABLES and DEVICES_FLAT and _ct == "straight"
 HAS_SLOT_COVER = TP_STRAIGHT and SLOT_COVER
+HAS_SLOT_ROOF = TP_STRAIGHT and SLOT_ROOF and not HAS_SLOT_COVER
 HAS_SPLITTER = TP_STRAIGHT and SPLITTER
+HAS_TP_SOCKET = TP_STRAIGHT and TP_SOCKET and not HAS_SPLITTER
 SPL = M.get("splitter", {})
 if TP_STRAIGHT:
     # straight route: the plug points straight back from the trackpad (open-top slot), then the cable eases down in
@@ -289,6 +300,9 @@ if DEVICES_FLAT:
     theta = ka - _phi                                    # deck slope = the Joro's top slope as it sits on a desk
     # floor under the Joro: high enough for the cable groove below it
     _kb_floor = (GROOVE_BASE + cab_d + 0.6) if CABLES else COVER_T
+    if HAS_TP_SOCKET:   # the extension's socket lies on GROOVE_BASE under the Joro's back edge (beside a foot)
+        _gap_b = _hb - (KB_D - _yb) * math.tan(_phi)        # Joro body bottom above its floor at its back edge
+        _kb_floor = max(_kb_floor, GROOVE_BASE + CAB["C14_tp_socket_thickness"] + 0.3 - _gap_b)
     _need_fb = lambda pk_: _kb_floor + _yb * math.sin(pk_) + _hb * math.cos(pk_)   # Joro front-bottom z
     _s0 = _stack(theta, 0.0)
     H_FRONT = _need_fb(_s0["pk"]) - _s0["z_fb"]
@@ -541,6 +555,12 @@ if CABLES:
         groove_w = cab_d + 1.0
         lane_x = tp_port
         tp_exit_x = kb_port
+        if HAS_TP_SOCKET:   # the extension's socket: left of the Joro's plug, clear of the Joro's back feet
+            sock_hw = CAB["C13_tp_socket_width"] / 2 + SOCK_FIT
+            tp_exit_x = kb_port - (CAB["C1_kb_plug_width"] + 4.0)                        # two plugs side by side
+            for _f in sorted([f for f in kb_feet if f[2] > kb_fy + KB_D / 2], key=lambda f: -f[0]):
+                if _f[0] - 3.0 < tp_exit_x + sock_hw and tp_exit_x - sock_hw < _f[1] + 3.0:
+                    tp_exit_x = _f[0] - 3.0 - sock_hw
         lane_turn_y = kb_y0 + GROOVE_TURN_R + 6.0                                        # the run across
         tp_exit_z = GROOVE_BASE + _r + 0.1
         _z0 = GROOVE_BASE
@@ -577,6 +597,33 @@ if CABLES:
         _xs += [_sx - (KB_SWITCH[1] or 6.0) / 2 - 2.0, _sx + (KB_SWITCH[1] or 6.0) / 2 + 2.0]   # room for a finger nail
     kb_window = (min(_xs), max(_xs), _z0,
                  max(_plug_hi + CABLE_CLR, _z0 + CAB["C10_tp_far_plug_thickness"] + 2 * CABLE_CLR))
+    if HAS_TP_SOCKET:
+        # the Joro's window: its own plug (the 1-to-2 cable's) and, beside it, the WIRED / BT switch
+        _xs = [kb_port - CAB["C1_kb_plug_width"] / 2 - CABLE_CLR, kb_port + CAB["C1_kb_plug_width"] / 2 + CABLE_CLR]
+        kb_window = (min(_xs), max(_xs), _plug_lo - CABLE_CLR, _plug_hi + CABLE_CLR)
+        # the extension's socket: in a pocket on GROOVE_BASE under the Joro's back edge, face SOCK_LIP inside the
+        # back face; the 1-to-2 cable's plug reaches it through a window in that lip, which is narrower than the
+        # housing (keeps it from pulling out); a stop in front of it (with a slot for the cable) takes the push
+        sock_x = tp_exit_x
+        sock_face_y = D - SOCK_LIP
+        sock_y0 = sock_face_y - CAB["C15_tp_socket_length"] - SOCK_FIT
+        sock_box = (sock_x - sock_hw, sock_x + sock_hw, sock_y0, sock_face_y,
+                    GROOVE_BASE, GROOVE_BASE + CAB["C14_tp_socket_thickness"] + SOCK_FIT)
+        sock_zc = GROOVE_BASE + CAB["C14_tp_socket_thickness"] / 2                      # receptacle centre
+        _ww, _wh = CAB["C1_kb_plug_width"] + 1.0, CAB["C2_kb_plug_thickness"] + 1.0
+        sock_window = (sock_x - _ww / 2, sock_x + _ww / 2, sock_zc - _wh / 2, sock_zc + _wh / 2)
+        sock_lips = ((CAB["C13_tp_socket_width"] - _ww) / 2, (CAB["C14_tp_socket_thickness"] - _wh) / 2)
+        # tray for the spare cable: between the tunnel and the socket, in front of the socket's stop. The cable runs
+        # straight across (two R25 turns) or, when longer, back along the left, across the back, forward in the
+        # middle, across the front and into the socket (turns of radius tray_r): the middle run takes up the length
+        tray = (lane_x - groove_w / 2, sock_x + groove_w / 2, kb_y0 + 0.2, sock_y0 - 3.0)
+        tray_r = CABLE_BEND_R
+        _ys, _ye = groove[1] - 2.0, sock_y0
+        tray_len_min = (_ye - _ys) + (sock_x - lane_x) - 4 * GROOVE_TURN_R + math.pi * GROOVE_TURN_R
+        tray_ya, tray_yb = tray[2] + groove_w / 2 + 0.5, tray[3] - groove_w / 2 - 0.5     # runs stay inside these
+        _hat = lambda d: (_ye - _ys) + 2 * d + (sock_x - lane_x) - 4 * (2 - math.pi / 2) * tray_r
+        tray_len_max = _hat(tray_yb - tray_ya)
+        tray_len_hat = _hat(2 * tray_r)                    # shortest "hat"; between this and tray_len_min: waves
     if HAS_SPLITTER:
         # bay behind the Joro (under a lid): the Joro's plug points into it; its branch turns left (radius
         # CABLE_BEND_R) and runs sideways to the junction; the trackpad branch comes out of the groove, turns left
@@ -598,6 +645,21 @@ if CABLES:
         lid_box = (bay_box[0] - COVER_LEDGE, bay_box[1] + COVER_LEDGE, kb_tb + KB_GAP, bay_back + COVER_LEDGE)
 else:
     kb_window = tp_notch = groove = None
+# finger notch behind the Joro's WIRED / BT switch (on its back face, next to the port): open on top, the back
+# face stays whole
+kb_sw_notch = None
+if ONE_PIECE and CABLES and HAS_TP_SOCKET and KB_SWITCH_ACCESS and KB_SWITCH[0] is not None:
+    kb_sw_x = kb_x0 + KB_CLR + KB_SWITCH[0]
+    kb_sw_z = kb_port_z                                      # same height as the port (back-face photo)
+    _sww = (KB_SWITCH[1] or 6.0) + 8.0
+    kb_sw_notch = (kb_sw_x - _sww / 2, kb_sw_x + _sww / 2, kb_tb - 0.5, D - 1.6, kb_sw_z - 3.0)
+# finger notch in the divider at the trackpad's power switch (on its back edge)
+tp_sw_notch = None
+if ONE_PIECE and TP_SWITCH_ACCESS and TP_SWITCH[0] is not None:
+    _swx = tp_gx0 + TP_SWITCH[0]
+    tp_sw_z = tp_bottom(tp_by) + (TP_SWITCH[1] or TP_PORT_Z) * math.cos(pt)
+    _sww = (TP_SWITCH[2] or 6.0) + 8.0                       # the knob's travel + a fingertip
+    tp_sw_notch = (_swx - _sww / 2, _swx + _sww / 2, tp_gy1 - 0.5, tp_gy1 + TP_RING[3] + 7.0, tp_sw_z - 3.0)
 
 def summary():
     rows = [
@@ -626,7 +688,12 @@ def summary():
         rows.insert(-3, ("divider between the openings", f"{kb_y0 - (tp_gy1 + TP_CLR):.2f}"))
     if CABLES:
         rows.insert(-3, ("back window x / z", f"{kb_window[0]:.1f}..{kb_window[1]:.1f} / {kb_window[2]:.1f}..{kb_window[3]:.1f}"
-                                              f"  (both cables)"))
+                                              + ("  (Joro port)" if HAS_TP_SOCKET else "  (both cables)")))
+        if HAS_TP_SOCKET:
+            rows.insert(-3, ("trackpad socket", f"x {sock_x:.1f} (Joro port {kb_port:.1f}), z {sock_box[4]:.1f}.."
+                                               f"{sock_box[5]:.1f}, face {SOCK_LIP} inside the back; tray "
+                                               f"{tray[1] - tray[0]:.0f} x {tray[3] - tray[2]:.0f} for "
+                                               f"{tray_len_min:.0f}..{tray_len_max:.0f} mm of cable"))
         rows.insert(-3, ("trackpad plug notch x / y", f"{tp_notch[0]:.1f}..{tp_notch[1]:.1f} / "
                                                      f"{tp_notch[2]:.1f}..{tp_notch[3]:.1f} ({_ct})"))
         if HAS_SPLITTER:

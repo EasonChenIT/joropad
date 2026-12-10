@@ -300,6 +300,8 @@ def kb_cable_cuts():
     y0 = P.bay_back - 1.0 if P.HAS_SPLITTER else P.kb_tb - 1.0
     win = Pos(0, P.D + 1.0, 0) * extrude(Plane.XZ * rrect(x0, z0, x1, z1, 3.0), P.D + 1.0 - y0)   # toward -y
     w, zb, zt = P.groove_w, P.GROOVE_BASE, P.KB_FLOOR + 0.01
+    if P.HAS_TP_SOCKET:
+        return [win] + socket_cuts()
     if P.TP_STRAIGHT:          # wide turns only: no sharp bend anywhere along the cable
         out = [win, prism(groove_strip(tp_groove_path(), P.GROOVE_TURN_R, w), zb, zt)]
         if P.HAS_SPLITTER:     # the bay behind the Joro, up to the lid's underside
@@ -311,6 +313,49 @@ def kb_cable_cuts():
               box(min(lx, ex) - w / 2, max(lx, ex) + w / 2, yt - w / 2, yt + w / 2, zb, zt),  # across
               box(ex - w / 2, ex + w / 2, yt - w / 2, P.D + 1.0, zb, zt)]                     # out under the plug
     return [win] + groove
+
+
+def _corner_cut(x, y, r, sx, sy):
+    """The bit outside a quarter circle of radius r in the corner (x, y); sx / sy: +1 if the corner is at the
+    max side in x / y."""
+    cx, cy = x - sx * r, y - sy * r
+    sq = rect(min(x, cx), min(y, cy), max(x, cx), max(y, cy))
+    return sq - Pos(cx, cy) * Circle(r)
+
+
+def tray_sketch():
+    """Spare-cable tray under the Joro: a rectangle, its back-left and front-right corners rounded like the
+    serpentine's U-turns (the other two corners carry the straight runs from the tunnel and into the socket)."""
+    x0, x1, y0, y1 = P.tray
+    rc = P.tray_r + P.groove_w / 2
+    return rect(x0, y0, x1, y1) - _corner_cut(x0, y1, rc, -1, 1) - _corner_cut(x1, y0, rc, 1, -1)
+
+
+def socket_cuts():
+    """The extension's socket pocket (open toward the Joro pocket, under the back wall at its rear end), the window
+    in the lip in front of its face, the spare-cable tray, the slot from the tray to the socket and a bay at the
+    tunnel's mouth (the plug end of the cable goes in there and is pushed forward into the trackpad)."""
+    w, zb, zt = P.groove_w, P.GROOVE_BASE, P.KB_FLOOR + 0.01
+    x0, x1, y0, y1, z0, z1 = P.sock_box
+    pocket = box(x0, x1, y0, y1, z0, max(z1, zt))
+    wx0, wx1, wz0, wz1 = P.sock_window
+    lip_win = Pos(0, P.D + 1.0, 0) * extrude(Plane.XZ * rrect(wx0, wz0, wx1, wz1, 1.5), P.D + 1.0 - (y1 - 0.5))
+    tray = prism(tray_sketch(), zb, zt)
+    slot = box(P.sock_x - w / 2, P.sock_x + w / 2, P.tray[3] - 1.0, y0 + 0.5, zb, zt)
+    tx0, tx1 = P.tp_drop
+    mouth = box(tx0, tx1, P.groove[1] - 1.0, P.kb_y0 + P.CAB["C4_tp_plug_depth"] + 8.0, zb, zt)
+    return [pocket, lip_win, tray, slot, mouth]
+
+
+def switch_notches():
+    """Finger notches, open on top with rounded back corners: in the divider behind the trackpad's power switch,
+    and in the strip behind the Joro at its WIRED / BT switch."""
+    out = []
+    for n in (P.tp_sw_notch, P.kb_sw_notch):
+        if n is not None:
+            x0, x1, y0, y1, zb = n
+            out.append(prism(rrect(x0, y0 - 3.0, x1, y1, min(3.0, (y1 - y0) / 2)), zb, P.H + 1.0))
+    return out
 
 
 def groove_strip(path, R, w):
@@ -399,7 +444,7 @@ def tp_cable_cuts():
     """Trackpad: open-top notch behind the glass for the plug; next to it a channel under the divider skin (closed
     on top, open toward the Joro pocket) where the cable drops to the floor and passes under the Joro's front."""
     x0, x1, y0, y1, zb = P.tp_notch
-    notch = box(x0, x1, y0, y1, zb, P.H + 1.0)
+    notch = box(x0, x1, y0, y1, zb, P.groove_hi if P.HAS_SLOT_ROOF else P.H + 1.0)   # roof: same top as the tunnel
     if P.TP_STRAIGHT:          # plug slot open on top, then a plug-sized tunnel under the divider down to the groove
         tunnel = box(x0, x1, P.groove[0], P.groove[1], P.GROOVE_BASE, P.groove_hi)
         return [notch, tunnel]
@@ -451,6 +496,7 @@ def _cables():
     sg = -1 if P.TP_CABLE_SIDE == "left" else 1
     xa, xb = sorted((P.tp_port + sg * rc, P.tp_port - sg * ro))
     y1, tz = P.tp_port_y, P.tp_port_z
+    y1_ = y1
     tp_plug = tilt(box(xa, xb, y1 + e, y1 + dep, tz - t2 / 2, tz + t2 / 2), y1, tz, P.pt)
     r = P.cab_d / 2
     yc = sum(P.groove) / 2
@@ -476,6 +522,18 @@ def _cables():
             pts.append((P.tp_port, yy, zz))
         path = tp_groove_path()[1:]
         (ax, ay), (bx, by_), (cx_, cy_) = [(q[0], q[1]) for q in path[:3]]
+        if P.HAS_TP_SOCKET:
+            CABLE_LEN["tp_head"] = _plen(pts)                     # soft tail of the plug -> mouth of the tunnel
+            pts += _tray_route(pts[-1], zg, C["C16_tp_cable_length"] - _plen(pts))
+            CABLE_LEN["tp_route"] = _plen(pts)                    # soft tail of the plug -> front of the socket
+            x0, x1, y0, y1, z0, z1 = P.sock_box
+            sw, st = C["C13_tp_socket_width"], C["C14_tp_socket_thickness"]
+            housing = box(P.sock_x - sw / 2, P.sock_x + sw / 2, y0 + P.SOCK_FIT, y1 - 0.02, z0 + 0.02, z0 + st)
+            tp_cab = _rod(pts, r).fuse(housing).clean()
+            tp_plug = tilt(box(P.tp_port - (C["C6_tp_plug_reach_cable_side"] + C["C7_tp_plug_reach_other_side"]) / 2,
+                               P.tp_port + (C["C6_tp_plug_reach_cable_side"] + C["C7_tp_plug_reach_other_side"]) / 2,
+                               y1_ + e, y1_ + C["C4_tp_plug_depth"], tz - t2 / 2, tz + t2 / 2), y1_, tz, P.pt)
+            return _outside_splitter(kb_plug, tilt) + (tp_plug, tp_cab)
         pts.append((ax, ay - Rt, zg))
         for k in range(1, 7):                                 # first turn (toward the exit side)
             t = math.pi / 2 * k / 6
@@ -544,6 +602,60 @@ def _cables():
     return (kb_plug, kb_cab, tp_plug, tp_cab)
 
 
+def _arc(cx, cy, r, a0, a1, z, n=8):
+    """Points on a circle arc (angles in degrees, a0 -> a1), first point left out."""
+    return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * k / n)),
+             cy + r * math.sin(math.radians(a0 + (a1 - a0) * k / n)), z) for k in range(1, n + 1)]
+
+
+def _tray_route(start, zg, need):
+    """The extension's cable from the tunnel's mouth across the tray to the socket, about `need` mm long: straight
+    across with two wide turns when there is little to spare, else a "hat" whose forward run is as long as it
+    takes (between the tray's limits); turns of radius tray_r (= CABLE_BEND_R)."""
+    lx, sx = P.lane_x, P.sock_x
+    ys, ye = start[1], P.sock_box[2] + P.SOCK_FIT
+    zc = P.GROOVE_BASE + P.CAB["C14_tp_socket_thickness"] / 2
+    if need <= P.tray_len_min + 15.0:                             # straight across
+        Rt, yt = P.GROOVE_TURN_R, P.lane_turn_y
+        out = [(lx, yt - Rt, zg)] + _arc(lx + Rt, yt - Rt, Rt, 180, 90, zg)
+        out += [(sx - Rt, yt, zg)] + _arc(sx - Rt, yt + Rt, Rt, -90, 0, zg)
+    else:                                                         # back, across the back, forward, across, in
+        r = P.tray_r
+        xm = (lx + sx) / 2
+        d = (need - (ye - ys) - (sx - lx) + 4 * (2 - math.pi / 2) * r) / 2      # length of the forward run + 2r
+        d = min(max(d, 2 * r), P.tray_yb - P.tray_ya)
+        ya = P.tray_ya + (P.tray_yb - P.tray_ya - d) / 2
+        yb = ya + d
+        out = [(lx, yb - r, zg)] + _arc(lx + r, yb - r, r, 180, 90, zg)
+        out += [(xm - r, yb, zg)] + _arc(xm - r, yb - r, r, 90, 0, zg)
+        out += [(xm, ya + r, zg)] + _arc(xm + r, ya + r, r, 180, 270, zg)
+        out += [(sx - r, ya, zg)] + _arc(sx - r, ya + r, r, 270, 360, zg)
+    out += [(sx, ye - 3.0, zg), (sx, ye + 1.0, zc)]
+    return out
+
+
+def _outside_splitter(kb_plug, tilt):
+    """The 1-to-2 cable, outside: one plug in the Joro's port (through its window), one in the trackpad's socket
+    (through the lip window), their cables join behind the dock, one cable goes on to the charger."""
+    C = P.CAB
+    w, t, L = C["C1_kb_plug_width"], C["C2_kb_plug_thickness"], C["C11_kb_plug_length"]
+    rk = C["C12_kb_cable_d"] / 2
+    e = 0.05
+    y0, z0 = P.kb_port_y, P.kb_port_z
+    kb_plug = tilt(box(P.kb_port - w / 2, P.kb_port + w / 2, y0 + e, y0 + L, z0 - t / 2, z0 + t / 2), y0, z0, P.pk)
+    ye_k, ze_k = y0 + (L - 1.0) * math.cos(P.pk), z0 - (L - 1.0) * math.sin(P.pk)
+    yf, zs = P.sock_face_y, P.sock_zc
+    sk_plug = box(P.sock_x - w / 2, P.sock_x + w / 2, yf + e, yf + L, zs - t / 2, zs + t / 2)
+    jy, jx, jz = P.D + 45.0, (P.kb_port + P.sock_x) / 2, (ze_k + zs) / 2
+    jl, jw, jt = 14.0, 24.0, 8.0                                   # junction (illustration only)
+    junction = box(jx - jw / 2, jx + jw / 2, jy, jy + jl, jz - jt / 2, jz + jt / 2)
+    ease = lambda x_a, z_a, y_a: [(x_a, y_a, z_a), (x_a, y_a + 12.0, z_a),
+                                  (x_a + (jx - x_a) * 0.6, jy - 4.0, z_a + (jz - z_a) * 0.6), (jx + (x_a - jx) * 0.3, jy + 1.0, jz)]
+    cabs = _rod(ease(P.kb_port, ze_k, ye_k), rk).fuse(_rod(ease(P.sock_x, zs, yf + L - 1.0), rk),
+                                                     _rod([(jx, jy + jl - 1.0, jz), (jx, jy + 60.0, jz)], 2.2))
+    return (kb_plug, cabs.fuse(sk_plug, junction).clean())
+
+
 def cables():
     return list(_cables())
 
@@ -566,6 +678,7 @@ def one_piece():
             body = cut(body, tp_cable_cuts() + kb_cable_cuts())
         body = chamfer([e for w in top_face(body).inner_wires() for e in w.edges()], P.PC)
         body = cut(body, [prism(h, -1, P.H + 1) for h in push_hole_sketches()])   # through the raised floors
+        body = cut(body, switch_notches())
         if P.HAS_SLOT_COVER:   # recess for the cover plate (after the chamfer: crisp edges, hairline seam)
             x0, x1, y0, y1 = P.cover_box
             nail = prism(rect((x0 + x1) / 2 - 2.5, y1 - 0.5, (x0 + x1) / 2 + 2.5, y1 + 1.2), -1, P.H + 1) \

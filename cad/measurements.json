@@ -4,7 +4,7 @@
     "measured (2026-12-10)": "K1 298 (re-measured; matches the published 298), K2, K3/K4 body heights without feet, K5, K6-K9, K11, K13, foot heights (front 2.14, back 1.3), K21 total height 16.5 (desk -> key cap top, feet included)",
     "derived": "K10 key cap above the plate = K21 - back foot - K3 (cad/params.py derives it from K21; the caliper reading was 1.1-1.3)",
     "from photos": "K14 foot positions (bottom photo scaled to 298: about 4-37 mm from each end; the user does not measure them), K15-K19 port and WIRED switch from the tape photo of the back face (port centre 31 mm and switch centre 13 mm from the non-Esc end, port 7.1 mm above the body bottom, switch slot ~5.7 long); T9 trackpad port in the middle of the back edge and T12 power switch at its right end (seen from the front), from Apple's product photo",
-    "estimates": "K12, K12b, all T* (trackpad not bought yet), all cables C*, splitter S*"
+    "estimates": "K12, K12b, all T* (trackpad not bought yet; T13/T14 switch height and travel are guesses), all cables C* (C13-C16: a typical USB-C male-to-female extension, 0.3 m class), splitter S* (unused now)"
   },
   "confirmed": false,
   "K1_joro_width": 298.0,
@@ -69,7 +69,7 @@
   "T9_tp_port_from_left": 80.0,
   "T10_tp_port_height": 5.5,
   "cables": {
-    "_note": "Plug housings of the two charging cables (the plastic / metal shell, not the metal tip that goes into the port). Joro: any straight cable. Trackpad: 'straight' (default) = straight plug, C4 its length from the trackpad's back face to the end of the soft tail, C6/C7 half its width each; 'elbow' = side-angle plug. C9/C10: the plug at the computer end of the trackpad cable, which is pushed out through the back opening.",
+    "_note": "Trackpad: a USB-C male-to-female extension (C3 'straight': straight male plug; C4 its length from the trackpad's back face to the end of the soft tail, C5 thickness, C6/C7 half its width each, C8 cable diameter; C13-C15 the female socket housing; C16 the soft cable between the two housings). Its socket sits in the dock's back next to the Joro's port, so a 1-to-2 cable plugs into both from outside: C1/C2 the 1-to-2 cable's plug housings (width / thickness), C11 their length, C12 its cable diameter. C9/C10: only used by the older layouts.",
     "C1_kb_plug_width": 12.0,
     "C2_kb_plug_thickness": 6.5,
     "C3_tp_plug_type": "straight",
@@ -81,7 +81,11 @@
     "C9_tp_far_plug_width": 12.4,
     "C10_tp_far_plug_thickness": 6.5,
     "C11_kb_plug_length": 20.0,
-    "C12_kb_cable_d": 4.0
+    "C12_kb_cable_d": 4.0,
+    "C13_tp_socket_width": 14.0,
+    "C14_tp_socket_thickness": 7.0,
+    "C15_tp_socket_length": 28.0,
+    "C16_tp_cable_length": 250.0
   },
   "fdm_ports": {
     "U1_socket_body_width": 11.0,
@@ -96,6 +100,8 @@
     "P3_plug_head_thickness": 6.5
   },
   "T12_tp_switch_from_left": 155.0,
+  "T13_tp_switch_height": 5.0,
+  "T14_tp_switch_width": 6.0,
   "splitter": {
     "_note": "1-to-2 USB-C cable (一拖二): one trunk to the charger, a junction, two USB-C branches. ESTIMATES until measured. Lengths in mm, branch length from the junction to the end of the plug's soft tail.",
     "S1_junction_length": 30.0,

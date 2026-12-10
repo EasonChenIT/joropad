@@ -336,7 +336,7 @@ def jobs_dock():
     J["16_under_section"] = under_section
 
     def back_section():
-        x = P.kb_port
+        x = P.sock_x if getattr(P, "HAS_TP_SOCKET", False) else P.kb_port   # through the trackpad's socket
         c = Dk.box(x, P.W + 1, P.D - 26, P.D + 30, -1, 30)
         render([(top & c, GREY, 1, True), (kb & c, KB), (caps & c, CAPS)] + [(q & c, CAB) for q, _ in cab]
                + [(h & c, SPR) for h in Dk.springs_only()],
@@ -392,11 +392,39 @@ def jobs_dock():
         nx0, nx1, ny0, ny1, nzb = P.tp_notch
         bare = Dk.top_case()                                  # the dock without its cover plate
         cvr = [(lift(Dk.slot_cover(), 45), GREY2)] if P.HAS_SLOT_COVER else []
-        J["26_tp_cable_notch"] = lambda: render(           # seen from behind, Joro left out, trackpad half-way in
+        if P.HAS_SLOT_ROOF:    # trackpad in, Joro out: the plug sits in the bay at the tunnel's mouth, ready to push
+            run = P.kb_y0 - P.tp_port_y + 2.0
+            tail = Dk._rod([(P.tp_port, P.tp_port_y + run + P.CAB["C4_tp_plug_depth"] - 1.0, P.tp_port_z),
+                            (P.tp_port, P.tp_port_y + run + P.CAB["C4_tp_plug_depth"] + 40.0, P.tp_port_z + 6.0)],
+                           P.cab_d / 2)
+            J["26_tp_cable_notch"] = lambda: render(
+                [(bare, GREY, 1, True), (tp, TP), (Pos(0, run, 0) * Dk.cables()[2], CAB), (tail, CAB)],
+                png("26_tp_cable_notch"), dict(pos=(P.tp_port - 90, P.kb_y0 + 120, 120),
+                                               target=(P.tp_port, P.kb_y0 - 5, 5), fov=32))
+        else:
+          J["26_tp_cable_notch"] = lambda: render(           # seen from behind, Joro left out, trackpad half-way in
             [(bare, GREY, 1, True), (lift(tp, 30), TP)] + [(lift(c, 30), CAB) for c in Dk.cables()[2:3]]
             + [(c, CAB) for c in Dk.cables()[3:4]] + cvr,
             png("26_tp_cable_notch"), dict(pos=((nx0 + nx1) / 2 - 110, ny1 + 150, 150),
                                            target=((nx0 + nx1) / 2 - 20, ny0 - 10, 12), fov=32))
+
+        if getattr(P, "HAS_TP_SOCKET", False):
+            sx = P.sock_x
+            J["27_socket_tray"] = lambda: render(            # Joro lifted: tray, extension cable, socket, 1-to-2 plugs
+                [(bare, GREY, 1, True), (lift(kb, 70), KB), (lift(caps, 70), CAPS), (tp, TP)] + cab,
+                png("27_socket_tray"), dict(pos=(sx + 110, P.D + 170, 190), target=(sx - 50, P.D - 60, 5), fov=32))
+            J["30_tp_switch"] = lambda: render(              # finger notch at the trackpad's power switch
+                [(bare, GREY, 1, True), (tp, TP), (kb, KB), (caps, CAPS)] + cab,
+                png("30_tp_switch"), dict(pos=(P.tp_sw_notch[0] + 60, P.tp_gy1 + 95, 85),
+                                          target=((P.tp_sw_notch[0] + P.tp_sw_notch[1]) / 2, P.tp_gy1 + 2, 6), fov=30))
+            J["31_kb_switch"] = lambda: render(              # finger notch at the Joro's WIRED / BT switch
+                [(bare, GREY, 1, True), (kb, KB), (caps, CAPS), (tp, TP)] + cab,
+                png("31_kb_switch"), dict(pos=(P.kb_sw_x - 70, P.kb_tb - 90, 95),
+                                          target=(P.kb_sw_x, P.kb_tb + 2, 14), fov=30))
+            J["32_back_sockets"] = lambda: render(           # the back without the 1-to-2 cable: two sockets
+                [(top, BLACK), (kb, KB), (caps, CAPS), (tp, TP), (Dk.cables()[3], CAB)], png("32_back_sockets"),
+                dict(pos=((P.sock_x + P.kb_port) / 2 - 30, P.D + 150, 40),
+                     target=((P.sock_x + P.kb_port) / 2, P.D - 5, 10), fov=28))
 
         if P.HAS_SPLITTER:
             bx0, bx1, by0, by1 = P.bay_box
@@ -479,10 +507,15 @@ def drawings_dock():
                                         f"触控板玻璃低 {P.TP_DROP}，四周 {P.TP_CLR} 缝。", 15)
         if P.CABLES:
             nx0, nx1, ny0, ny1, nzb = P.tp_notch
-            s.dim(X(nx0), Y(ny1) - 26, X(nx1), Y(ny1) - 26, f"触控板插头缺口 {f(nx1 - nx0)} × {f(ny1 - ny0)}",
-                  side=-1, size=15)
-            s.text(X(0), sy0 + side_h + 76, f"触控板插头缺口从顶面开到离桌面 {f(nzb)}。线从缺口下去，走在键盘下面，"
-                                            f"顶面和底面都看不到；出线口见部件图 2。", 15)
+            if P.HAS_SLOT_ROOF:
+                s.text(X(0), sy0 + side_h + 76, f"触控板插头槽 {f(nx1 - nx0)} × {f(ny1 - ny0)} 在隔断里面，上面有 "
+                                                f"{f(P.top_z(P.tp_gy1 + P.TP_CLR) - P.groove_hi)} 厚的顶（和主板一体）。"
+                                                f"两个开关处各有一个从顶面开下去的取手位；后面两个口见部件图 2。", 15)
+            else:
+                s.dim(X(nx0), Y(ny1) - 26, X(nx1), Y(ny1) - 26, f"触控板插头缺口 {f(nx1 - nx0)} × {f(ny1 - ny0)}",
+                      side=-1, size=15)
+                s.text(X(0), sy0 + side_h + 76, f"触控板插头缺口从顶面开到离桌面 {f(nzb)}。线从缺口下去，走在键盘下面，"
+                                                f"顶面和底面都看不到；出线口见部件图 2。", 15)
 
     views = [(png("v_dock_top"), ox, oy, tw, th, "俯视图（顶面朝上）"),
              (png("v_dock_front"), ox, fy0, tw, 40 * S, "主视图（从前面看）"),
@@ -510,11 +543,18 @@ def drawings_dock():
         if P.CABLES:
             x0, x1, z0, z1 = P.kb_window
             XK = lambda x: ox + tw / 2 - (x - P.W / 2) * S          # back view: seen from behind, x mirrored
-            s.dim(XK(x1), BZ(z1) - 24, XK(x0), BZ(z1) - 24, f"出线口 {f(x1 - x0)} 宽", side=-1, size=15)
+            s.dim(XK(x1), BZ(z1) - 24, XK(x0), BZ(z1) - 24,
+                  f"{'键盘口' if getattr(P, 'HAS_TP_SOCKET', False) else '出线口'} {f(x1 - x0)} 宽", side=-1, size=15)
             s.dim(XK(x0) + 24, BZ(z0), XK(x0) + 24, BZ(z1), f"高 {f(z1 - z0)}", side=-1, size=15, off=10)
             s.dim(XK(0), BZ(-6), XK(x0), BZ(-6), f"{f(x0)}（到正放时的左边）", side=1, size=15)
-            s.text(X(0), by0 + bh + 50, f"两根线从同一个出线口出来：键盘的插头和触控板的线并排（或上下）穿过。"
-                                        f"出线口底边离桌面 {f(z0)}。", 15)
+            if getattr(P, "HAS_TP_SOCKET", False):
+                a0, a1, c0, c1 = P.sock_window
+                s.dim(XK(a1), BZ(c0) + 24, XK(a0), BZ(c0) + 24, f"触控板母口 {f(a1 - a0)}", side=1, size=15)
+                s.text(X(0), by0 + bh + 50, f"后面两个口：键盘自己的 Type-C 口（窗口底边离桌面 {f(z0)}），旁边是触控板"
+                                            f"延长线的母口（离桌面 {f(c0)}–{f(c1)}）。一拖二从外面插这两个口。", 15)
+            else:
+                s.text(X(0), by0 + bh + 50, f"两根线从同一个出线口出来：键盘的插头和触控板的线并排（或上下）穿过。"
+                                            f"出线口底边离桌面 {f(z0)}。", 15)
         s.text(X(0), Y(0) + 70, "孔的位置从键盘那一侧（翻过来以后在右手边）量起：数字是到主板左边缘（正放时的左边）的距离。", 15)
     views = [(png("v_dock_bottom"), ox, oy, tw, th, "仰视图（翻过来看底面，左右和正放时相反）")]
     if P.CABLES:
