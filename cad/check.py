@@ -77,7 +77,12 @@ def main():
         line(vt < 1.0 and vc < 1.0, f"{s['name']} socket body vs top / cover: {vt:.2f} / {vc:.2f}")
 
     print("== clearances (mm)")
-    if P.kb_posts:
+    if P.DEVICES_FLAT:
+        d = kb.distance_to(top)
+        line(d < 0.15, f"Joro stands on its {len(P.kb_feet)} feet on its flat floor (z {P.KB_FLOOR:.2f}): gap {d:.3f}")
+        d = tp.distance_to(top)
+        line(d < 0.05, f"trackpad lies on its floor (tilted {math.degrees(P.pt):.2f} deg to match the deck): gap {d:.3f}")
+    elif P.kb_posts:
         posts = Dk.kb_rail_solids()
         d = min(kb.distance_to(q) for q in posts) if posts else kb.distance_to(top)
         line(d < 0.05, f"Joro stands on its {len(P.kb_feet)} feet ({'on ' + str(len(posts)) + ' posts' if posts else 'on the floor'}): "
@@ -85,8 +90,9 @@ def main():
     else:
         d = kb.distance_to(cov) if cov is not None else min(kb.distance_to(r) for r in Dk.kb_rail_solids())
         line(abs(d - P.KB_PAD) < 0.05, f"Joro bottom -> rails: {d:.3f} (gap {P.KB_PAD})")
-    d = min(tp.distance_to(r) for r in Dk.tp_rail_solids())
-    line(abs(d - P.TP_PAD) < 0.05, f"trackpad bottom -> rails: {d:.3f} (pad {P.TP_PAD})")
+    if not P.DEVICES_FLAT:
+        d = min(tp.distance_to(r) for r in Dk.tp_rail_solids())
+        line(abs(d - P.TP_PAD) < 0.05, f"trackpad bottom -> rails: {d:.3f} (pad {P.TP_PAD})")
     # measured on the solids: deck top (thin columns through the palm rest next to the trackpad), glass, Joro plate
     col = lambda shp, x, y: _top_at(shp, x, y)
     xp = P.tp_gx0 - 6.0                                       # palm rest just left of the trackpad pocket
@@ -122,7 +128,7 @@ def main():
     hmax = 22.0 if P.CABLES else 20.0                         # cables under the Joro lift it by about a cable
     line(hb <= hmax, f"deck height at the back edge: {hb:.2f} (<= {hmax:.0f})")
     if P.WEDGE:
-        line(abs(hf - P.DECK_FRONT_H) < 0.02 and hf >= 10.0,
+        line(abs(hf - (P.DECK_FRONT_H or P.H_FRONT)) < 0.02 and hf >= 10.0,
              f"wedge: front edge {hf:.2f} (wrist rest, >= 10), back {hb:.2f}, slope {math.degrees(P.theta):.2f} deg")
 
     if P.ONE_PIECE:
@@ -306,10 +312,16 @@ def cables_report(top, kb, tp):
                        f"{wall:.2f} mm wall left to the Joro pocket (>= 1.0)")
     skin = P.top_z(P.groove[0]) - P.groove_hi
     line(skin >= P.SKIN - 0.01, f"deck skin over the channel under the divider: {skin:.2f} (>= {P.SKIN})")
-    hp = P.pass_z - P.COVER_T
-    line(hp >= P.cab_d + 0.8, f"passage under the Joro's front edge: {hp:.1f} tall for a {P.cab_d} cable")
-    line(P.KB_PAD >= P.cab_d + 0.4, f"under the Joro: {P.KB_PAD:.1f} between the pocket floor and its body at the "
-                                    f"back (cable {P.cab_d}); the cable keeps clear of the posts under its feet")
+    if P.DEVICES_FLAT:
+        depth = P.KB_FLOOR - P.GROOVE_BASE
+        line(depth >= P.cab_d + 0.5 and P.groove_w >= P.cab_d + 0.8 and P.GROOVE_BASE >= 1.0,
+             f"cable groove in the Joro's floor: {P.groove_w:.1f} wide x {depth:.1f} deep for a {P.cab_d} cable, "
+             f"{P.GROOVE_BASE} of solid under it")
+    else:
+        hp = P.pass_z - P.COVER_T
+        line(hp >= P.cab_d + 0.8, f"passage under the Joro's front edge: {hp:.1f} tall for a {P.cab_d} cable")
+        line(P.KB_PAD >= P.cab_d + 0.4, f"under the Joro: {P.KB_PAD:.1f} between the pocket floor and its body at the "
+                                        f"back (cable {P.cab_d}); the cable keeps clear of the posts under its feet")
     line(P.CORNER_R <= x0 and x1 <= P.W - P.CORNER_R, f"window on the flat part of the back face "
                                                       f"({x0:.1f}..{x1:.1f} within {P.CORNER_R}..{P.W - P.CORNER_R:.1f})")
     bot = [f for f in top.faces() if f.center().Z < 0.01 and f.normal_at().Z < -0.99]

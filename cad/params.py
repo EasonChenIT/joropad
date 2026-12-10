@@ -8,11 +8,12 @@ PROFILE "service": ONE printed part for a print bureau (JLC3DP MJF PA12): an ope
                    The Joro and the trackpad drop into two plain pockets (no springs: the openings are sized so
                    they still fit at the bureau's worst-case -0.4%). To take a device out, push it up through the
                    stadium hole in the floor under it. The Joro's top plate shows, 0.3 below the deck.
-                   The Joro stands on its own rubber feet, on four low posts in its pocket.
+                   Like the Taobao "Magic Duo" stand: both devices lie flat in their pockets (the Joro on its own
+                   feet) and the whole top is one slope that follows them.
                    Charging cables, hidden underneath: the trackpad's side-angle plug sits in a notch behind the
-                   glass; its cable drops into a closed channel under the divider, passes under the Joro's front
-                   edge and runs on the pocket floor under the Joro (the posts lift it enough), and leaves through
-                   ONE window in the back wall together with the Joro's own plug.
+                   glass; its cable drops into a closed channel under the divider and runs in a groove in the
+                   Joro's floor, under the Joro, to ONE window at the back right: the Joro's plug in its upper
+                   half, the trackpad cable in its lower half.
                    Nothing else to buy for the dock itself: no screws, magnets, foam or glue.
 PROFILE "lid"    : the previous service design - two parts, a lift-off lid (only the key caps show) on a
                    full-footprint tray, held by printed snap clips + back hooks.
@@ -64,13 +65,18 @@ SPRINGS = not ONE_PIECE                   # printed spring fingers (lid); the on
 CABLES = ONE_PIECE                        # one-piece: cables hidden under the Joro, one shared window in the back wall
 TP_CABLE_SIDE = "right"                   # side the trackpad's side-angle plug sends its cable ("left" / "right")
 KB_SWITCH_ACCESS = False                  # True: widen the back window so the Joro's WIRED switch can be reached
-FOOT_MARGIN = 3.0                         # posts under the Joro's feet are this much bigger than the feet, per side
+FOOT_MARGIN = 3.0                         # (posts under the feet: only when DEVICES_FLAT is off)
+DEVICES_FLAT = ONE_PIECE                  # like the Taobao stand: both devices lie flat in their pockets and the
+                                          #   deck slope follows them (the Joro on its own feet on a flat floor)
+GROOVE_BASE = 1.2                         # solid left under the cable groove (the bottom stays one flat face)
 CABLE_CLR = 1.0                           # gap around every plug housing
 # ======================================================================================
 # Shell and structure            (service value if different, else fdm value)
 # ======================================================================================
-DECK_FRONT_H = 12.0 if SVC else None   # wedge: deck height at the front edge (wrist rest). The back height and the
+DECK_FRONT_H = 12.0 if LID else None   # wedge: deck height at the front edge (wrist rest). The back height and the
                                        #   slope follow from the Joro (it must still fit at the back). None = flat deck
+                                       #   (one-piece / DEVICES_FLAT: None = as low as the devices allow; a number
+                                       #   raises the whole deck, front and back alike)
 SKIN = 1.5 if SVC else 1.2           # top panel thickness (palm rests and frame)
 KB_SKIN = 0.3 if ONE_PIECE else 1.2  # lid / fdm: panel over the Joro's frame (thin to 0.8 if the key caps stand too low)
                                      # one-piece: how far the Joro's top plate sits below the deck top (open pocket)
@@ -233,7 +239,31 @@ def _stack(th, h_f):
 
 
 _z_floor = COVER_T + KB_PAD                              # the Joro's back-bottom edge may come down to here
-if DECK_FRONT_H is None:
+if DEVICES_FLAT:
+    # the Joro rests on its feet on a flat floor: its body bottom rises toward the front by the feet's angle
+    _fr = [f for f in KB_FEET if f["y0"] < KB_D / 2]
+    _bk = [f for f in KB_FEET if f["y0"] >= KB_D / 2]
+    _mean = lambda v: sum(v) / len(v)
+    if _fr and _bk:
+        _yf, _hf = _mean([(f["y0"] + f["y1"]) / 2 for f in _fr]), _mean([f["h"] for f in _fr])
+        _yb, _hb = _mean([(f["y0"] + f["y1"]) / 2 for f in _bk]), _mean([f["h"] for f in _bk])
+        _phi = math.atan((_hf - _hb) / (_yb - _yf))
+    else:
+        _yb, _hb, _phi = KB_D, 0.0, 0.0
+    theta = ka - _phi                                    # deck slope = the Joro's top slope as it sits on a desk
+    # floor under the Joro: high enough for the cable groove below it
+    _kb_floor = (GROOVE_BASE + cab_d + 0.6) if CABLES else COVER_T
+    _need_fb = lambda pk_: _kb_floor + _yb * math.sin(pk_) + _hb * math.cos(pk_)   # Joro front-bottom z
+    _s0 = _stack(theta, 0.0)
+    H_FRONT = _need_fb(_s0["pk"]) - _s0["z_fb"]
+    # the trackpad lies on its own floor, which needs COVER_T under it; DECK_FRONT_H can only raise the deck
+    _pt0 = ta - theta
+    _tp_lo = (H_FRONT + (FRONT_MARGIN + TP_CLR) * math.tan(theta) - TP_DROP
+              - TP_FRONT_H * math.cos(_pt0) - tp_top_len * math.cos(theta) * math.tan(_pt0))
+    H_FRONT += max(0.0, COVER_T - _tp_lo)
+    if DECK_FRONT_H is not None:
+        H_FRONT = max(H_FRONT, float(DECK_FRONT_H))
+elif DECK_FRONT_H is None:
     theta = 0.0
     _s0 = _stack(0.0, 0.0)
     H_FRONT = _z_floor - _s0["z_bb"]                     # flat: lift the deck until the Joro fits
@@ -254,6 +284,11 @@ else:
 _S = _stack(theta, H_FRONT)
 tan_th = _S["t"]
 pk, pt = _S["pk"], _S["pt"]                              # tilt of the Joro / trackpad relative to the desk
+if DEVICES_FLAT:   # the floor the Joro's feet stand on, and the gap under its body at the back
+    KB_FLOOR = _S["z_fb"] - _yb * math.sin(pk) - _hb * math.cos(pk)
+    KB_PAD = _S["z_bb"] - COVER_T
+else:
+    KB_FLOOR = None
 WEDGE = theta > 1e-9
 
 
@@ -416,7 +451,7 @@ push_holes = [(kb_jx0 + (0.27 * KB_W if CABLES else 252.0), kb_fy + KB_D * math.
 kb_feet = [(kb_jx0 + f["x0"], kb_jx0 + f["x1"], kb_fy + f["y0"] * math.cos(pk), kb_fy + f["y1"] * math.cos(pk), f["h"])
            for f in KB_FEET]
 kb_posts = [(x0 - FOOT_MARGIN, x1 + FOOT_MARGIN, y0 - FOOT_MARGIN, y1 + FOOT_MARGIN, h)
-            for x0, x1, y0, y1, h in kb_feet] if ONE_PIECE and not SPRINGS else []
+            for x0, x1, y0, y1, h in kb_feet] if ONE_PIECE and not SPRINGS and not DEVICES_FLAT else []
 
 
 def kb_foot_bottom(y, h):
@@ -447,28 +482,37 @@ if CABLES:
     _xe = _nx[0] if sg_cab < 0 else _nx[1]                                             # cable end of the notch
     tp_drop = tuple(sorted((_xe + sg_cab * 25.0, _xe)))                                # x range, ends at the notch
     pass_z = kb_bottom(kb_fy + 1.0) - 0.6                                              # passage under the Joro
-    # the cable lies on the pocket floor under the Joro; it avoids the posts under the Joro's feet
     _r = cab_d / 2
     _plug_lo = kb_port_z - CAB["C2_kb_plug_thickness"] / 2 - (D - kb_port_y) * math.sin(pk)
     _plug_hi = kb_port_z + CAB["C2_kb_plug_thickness"] / 2
     lane_x = sum(tp_drop) / 2                                                          # under the Joro's front
-    _back_posts = [q for q in kb_posts if q[2] > (kb_fy + kb_by) / 2]
-    _fits_under = COVER_T + cab_d + 0.6 <= _plug_lo                                    # cable under the Joro plug
-    _side = -1 if lane_x < kb_port else 1
-    tp_exit_x = kb_port if _fits_under else kb_port + _side * (CAB["C1_kb_plug_width"] / 2 + CABLE_CLR + _r + 0.5)
-    for _q in sorted(_back_posts, key=lambda q: abs((q[0] + q[1]) / 2 - kb_port)):     # step round a post
-        if _q[0] - _r - 0.8 < tp_exit_x < _q[1] + _r + 0.8:
-            tp_exit_x = _q[0] - _r - 0.8 if lane_x < (_q[0] + _q[1]) / 2 else _q[1] + _r + 0.8
-    lane_turn_y = min([q[2] for q in _back_posts] or [kb_by]) - _r - 1.0              # turns toward the exit here
-    tp_exit_z = COVER_T + _r + 0.1
+    if DEVICES_FLAT:
+        # groove in the Joro's floor: straight back from the channel under the divider, across, and out under
+        # the Joro's own plug (the Taobao stand's "upper half: keyboard port / lower half: cable" window)
+        groove_w = cab_d + 1.0
+        lane_turn_y = kb_by - 25.0
+        tp_exit_x = kb_port
+        tp_exit_z = GROOVE_BASE + _r + 0.1
+        _z0 = GROOVE_BASE
+    else:
+        _back_posts = [q for q in kb_posts if q[2] > (kb_fy + kb_by) / 2]
+        _fits_under = COVER_T + cab_d + 0.6 <= _plug_lo                                # cable under the Joro plug
+        _side = -1 if lane_x < kb_port else 1
+        tp_exit_x = kb_port if _fits_under else kb_port + _side * (CAB["C1_kb_plug_width"] / 2 + CABLE_CLR + _r + 0.5)
+        for _q in sorted(_back_posts, key=lambda q: abs((q[0] + q[1]) / 2 - kb_port)):  # step round a post
+            if _q[0] - _r - 0.8 < tp_exit_x < _q[1] + _r + 0.8:
+                tp_exit_x = _q[0] - _r - 0.8 if lane_x < (_q[0] + _q[1]) / 2 else _q[1] + _r + 0.8
+        lane_turn_y = min([q[2] for q in _back_posts] or [kb_by]) - _r - 1.0          # turns toward the exit here
+        tp_exit_z = COVER_T + _r + 0.1
+        _z0 = COVER_T
     _xs = [kb_port - CAB["C1_kb_plug_width"] / 2 - CABLE_CLR, kb_port + CAB["C1_kb_plug_width"] / 2 + CABLE_CLR,
            tp_exit_x - _r - CABLE_CLR, tp_exit_x + _r + CABLE_CLR,
            kb_port - CAB["C9_tp_far_plug_width"] / 2 - CABLE_CLR, kb_port + CAB["C9_tp_far_plug_width"] / 2 + CABLE_CLR]
     if KB_SWITCH_ACCESS and KB_SWITCH[0] is not None:
         _sx = kb_x0 + KB_CLR + KB_SWITCH[0]
         _xs += [_sx - (KB_SWITCH[1] or 6.0) / 2 - 2.0, _sx + (KB_SWITCH[1] or 6.0) / 2 + 2.0]   # room for a finger nail
-    kb_window = (min(_xs), max(_xs), COVER_T,
-                 max(_plug_hi + CABLE_CLR, COVER_T + CAB["C10_tp_far_plug_thickness"] + 2 * CABLE_CLR))
+    kb_window = (min(_xs), max(_xs), _z0,
+                 max(_plug_hi + CABLE_CLR, _z0 + CAB["C10_tp_far_plug_thickness"] + 2 * CABLE_CLR))
 else:
     kb_window = tp_notch = groove = None
 
@@ -502,8 +546,15 @@ def summary():
                                               f"  (both cables)"))
         rows.insert(-3, ("trackpad plug notch x / y", f"{tp_notch[0]:.1f}..{tp_notch[1]:.1f} / "
                                                      f"{tp_notch[2]:.1f}..{tp_notch[3]:.1f} ({_ct})"))
-        rows.insert(-3, ("trackpad cable", f"under the Joro: {KB_PAD:.1f} clear under its body at the back, lane x "
-                                          f"{lane_x:.1f}, out at x {tp_exit_x:.1f}"))
+        if DEVICES_FLAT:
+            rows.insert(-3, ("trackpad cable", f"groove {groove_w:.1f} wide, {KB_FLOOR - GROOVE_BASE:.1f} deep in the "
+                                              f"Joro's floor; lane x {lane_x:.1f}, out at x {tp_exit_x:.1f}"))
+        else:
+            rows.insert(-3, ("trackpad cable", f"under the Joro: {KB_PAD:.1f} clear under its body at the back, lane x "
+                                              f"{lane_x:.1f}, out at x {tp_exit_x:.1f}"))
+    if DEVICES_FLAT:
+        rows.insert(-3, ("devices lie flat", f"Joro on its feet on a flat floor at z {KB_FLOOR:.2f}; trackpad tilt "
+                                            f"{math.degrees(pt):.2f} deg on its own floor"))
     if kb_posts:
         rows.insert(-3, ("Joro feet / posts", f"{len(kb_feet)} feet on {len(kb_posts)} posts"))
     return "\n".join(f"  {k:32s} {v}" for k, v in rows)

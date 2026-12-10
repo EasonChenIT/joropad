@@ -65,6 +65,13 @@ def above(c=0.0, zmax=80.0):
     return Pos(-60, 0, 0) * extrude(Plane.YZ * prof, P.W + 120)
 
 
+def below_plane(z_at, y0=-60.0, y1=None, zmin=-50.0):
+    """Everything under the plane z = z_at(y) (z_at linear in y)."""
+    y1 = P.D + 60.0 if y1 is None else y1
+    prof = Polygon((y0, zmin), (y1, zmin), (y1, z_at(y1)), (y0, z_at(y0)), align=None)
+    return Pos(-60, 0, 0) * extrude(Plane.YZ * prof, P.W + 120)
+
+
 def capped(sk, z0, c):
     """Prism of sketch sk from z0 up to the plane offset c from the deck top."""
     return prism(sk, z0, P.H + c + 1.0) & under(c)
@@ -285,9 +292,19 @@ def open_bottom():
 
 
 def kb_cable_cuts():
-    """ONE window through the back wall for both cables: the Joro's plug and the trackpad cable beside / under it."""
+    """ONE window through the back wall for both cables (DEVICES_FLAT: rounded, the Joro's plug in its upper half
+    and the trackpad cable's groove in its lower half), plus that groove in the Joro's floor."""
     x0, x1, z0, z1 = P.kb_window
-    return [box(x0, x1, P.kb_tb - 1.0, P.D + 1.0, z0, z1)]
+    if not P.DEVICES_FLAT:
+        return [box(x0, x1, P.kb_tb - 1.0, P.D + 1.0, z0, z1)]
+    y0 = P.kb_tb - 1.0
+    win = Pos(0, P.D + 1.0, 0) * extrude(Plane.XZ * rrect(x0, z0, x1, z1, 3.0), P.D + 1.0 - y0)   # toward -y
+    w, zb, zt = P.groove_w, P.GROOVE_BASE, P.KB_FLOOR + 0.01
+    lx, ex, yt = P.lane_x, P.tp_exit_x, P.lane_turn_y
+    groove = [box(lx - w / 2, lx + w / 2, P.groove[0], yt + w / 2, zb, zt),                   # straight back
+              box(min(lx, ex) - w / 2, max(lx, ex) + w / 2, yt - w / 2, yt + w / 2, zb, zt),  # across
+              box(ex - w / 2, ex + w / 2, yt - w / 2, P.D + 1.0, zb, zt)]                     # out under the plug
+    return [win] + groove
 
 
 def tp_cable_cuts():
@@ -296,8 +313,13 @@ def tp_cable_cuts():
     x0, x1, y0, y1, zb = P.tp_notch
     notch = box(x0, x1, y0, y1, zb, P.H + 1.0)
     d0, d1 = P.tp_drop
-    drop = box(d0, d1, P.groove[0], P.kb_y0 + 0.5, P.COVER_T, P.groove_hi)
+    drop = box(d0, d1, P.groove[0], P.kb_y0 + 0.5, P.GROOVE_BASE if P.DEVICES_FLAT else P.COVER_T, P.groove_hi)
     return [notch, drop]
+
+
+def tp_floor():
+    """DEVICES_FLAT: the trackpad's pocket floor, a plane right under its (slightly tilted) bottom."""
+    return prism(tp_off(P.TP_CLR + 0.5), P.COVER_T - 0.2, P.H) & below_plane(lambda y: P.tp_bottom(y) - 0.02)
 
 
 def _rod(pts, r):
@@ -342,8 +364,13 @@ def _cables():
     xe = head[-1][0]
     ys = P.kb_y0 + r + 0.6                                    # under the Joro's front edge
     yt = P.lane_turn_y
-    tp_cab = _rod(head + [(xe + sg * 10.0, yc, zf + 1.0), (P.lane_x, ys, zf), (P.lane_x, yt - 4.0, zf),
-                          (P.tp_exit_x, yt, zf), (P.tp_exit_x, P.D + 45.0, zf)], r)
+    if P.DEVICES_FLAT:                                        # in the groove in the Joro's floor
+        zg = P.GROOVE_BASE + r + 0.1
+        tp_cab = _rod(head + [(P.lane_x, yc, zg), (P.lane_x, yt, zg), (P.tp_exit_x, yt, zg),
+                              (P.tp_exit_x, P.D + 45.0, zg)], r)
+    else:
+        tp_cab = _rod(head + [(xe + sg * 10.0, yc, zf + 1.0), (P.lane_x, ys, zf), (P.lane_x, yt - 4.0, zf),
+                              (P.tp_exit_x, yt, zf), (P.tp_exit_x, P.D + 45.0, zf)], r)
     return (kb_plug, kb_cab, tp_plug, tp_cab)
 
 
@@ -359,12 +386,16 @@ def one_piece():
     body = chamfer(body.edges().group_by(Axis.Z)[0], P.E_BOT)                    # outline + push holes
     if P.SOLID_PALM:
         # solid palm rests and divider, flat bottom: only the two device pockets (and the cable paths) are cut
-        openings = [prism(tp_off(P.TP_CLR), P.COVER_T, P.H + 1), prism(kb_open(), P.COVER_T, P.H + 1)]
+        kb_floor = P.KB_FLOOR - 0.1 if P.DEVICES_FLAT else P.COVER_T      # the Joro's (rubber) feet stand on its floor
+        openings = [prism(tp_off(P.TP_CLR), P.COVER_T, P.H + 1), prism(kb_open(), kb_floor, P.H + 1)]
         under_lips = [capped(bay(), P.COVER_T, -P.SKIN), capped(ring(), P.COVER_T, -P.SKIN)] if P.SPRINGS else []
         body = cut(body, under_lips + openings)
+        if P.DEVICES_FLAT:
+            body = fuse(body, [tp_floor()])
         if P.CABLES:
             body = cut(body, tp_cable_cuts() + kb_cable_cuts())
         body = chamfer([e for w in top_face(body).inner_wires() for e in w.edges()], P.PC)
+        body = cut(body, [prism(h, -1, P.H + 1) for h in push_hole_sketches()])   # through the raised floors
         return fuse(body, kb_rail_solids() + tp_rail_solids() + holders())
     body = cut(body, [capped(inner_outline(), P.COVER_T, -P.SKIN)])               # hollow between floor and panel
     openings = [prism(tp_off(P.TP_CLR), P.COVER_T, P.H + 1), prism(kb_open(), P.COVER_T, P.H + 1)]
@@ -639,6 +670,8 @@ def rail(x, y0, y1, ztop, width=2.0, zb=None):
 
 
 def kb_rail_solids():
+    if P.DEVICES_FLAT:                                    # the Joro stands on its feet on its own floor
+        return []
     if P.kb_posts:                                        # the Joro stands on its feet: one post under each foot
         out = []
         for x0, x1, y0, y1, h in P.kb_posts:
@@ -653,6 +686,8 @@ def kb_rail_solids():
 
 @lru_cache(None)
 def _tp_rails():
+    if P.DEVICES_FLAT:                                    # the trackpad lies on its own floor (tp_floor)
+        return ()
     if P.SVC:   # full-height ribs, from wall to wall of the pocket (lid: bearing on the tray; one-piece: on the floor)
         y0 = P.tp_gy0 - P.TP_RING[2] - 0.3
         y1 = P.tp_gy1 + P.TP_RING[3] + 0.3
