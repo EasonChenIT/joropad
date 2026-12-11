@@ -110,6 +110,9 @@ def order_note(parts):
         t += ("后面的方孔、触控板后面的插头槽、隔断下面的通道和键盘口袋底上的线槽是充电线的走线位置，是设计如此。\n"
               "    The window in the back face, the plug slot behind the trackpad opening, the tunnel under the divider and "
               "the groove in the keyboard pocket floor are cable paths, on purpose.\n")
+    if getattr(P, "kb_sw_window", None) is not None:
+        t += ("后面靠右的小方孔是拨键盘开关用的，是设计如此。/ The small window in the back face, at the right, is for "
+              "reaching the keyboard's switch, on purpose.\n")
     if P.SOLID_PALM:
         t += (f"零件是实心的（没有封闭空腔），最厚处约 {P.H_BACK:.1f} mm。/ The part is solid (no enclosed cavities), "
               f"up to about {P.H_BACK:.1f} mm thick.\n")

@@ -63,7 +63,8 @@ ONE_PIECE = PROFILE == "service"          # open dock, one part
 LID = PROFILE == "lid"                    # lift-off lid on a tray, two parts
 SOLID_PALM = ONE_PIECE                    # one-piece: palm rests and divider solid down to the desk (flat bottom)
 SPRINGS = not ONE_PIECE                   # printed spring fingers (lid); the one-piece has plain pockets
-CABLES = ONE_PIECE                        # one-piece: cables hidden under the Joro, one shared window in the back wall
+CABLES = False                            # True: charging cables hidden in the dock (slot, tunnel, tray, sockets in the
+                                          #   back); off: the user runs both devices on Bluetooth and battery
 TP_CABLE_SIDE = "right"                   # side the trackpad's side-angle plug sends its cable ("left" / "right")
 KB_SWITCH_ACCESS = True                   # the Joro's WIRED / BT switch can be reached: the back window is widened
                                           #   to it (or, with TOP_NOTCHES, a finger notch from the top)
@@ -653,9 +654,15 @@ else:
 # finger notch behind the Joro's WIRED / BT switch (on its back face, next to the port): open on top, the back
 # face stays whole
 kb_sw_notch = None
-if KB_SWITCH[0] is not None and CABLES:
+kb_sw_window = None
+if KB_SWITCH[0] is not None:
     kb_sw_x = kb_x0 + KB_CLR + KB_SWITCH[0]
     kb_sw_z = kb_port_z                                      # same height as the port (back-face photo)
+    if ONE_PIECE and KB_SWITCH_ACCESS and not TOP_NOTCHES and not CABLES:
+        # a small window in the back face, hidden from the top: the knob sits in it (it sticks out of the Joro's
+        # back further than the pocket's gap) and a finger nail or a pen tip reaches it from behind
+        _sw = (KB_SWITCH[1] or 6.0) / 2 + 5.0
+        kb_sw_window = (kb_sw_x - _sw, kb_sw_x + _sw, kb_sw_z - 5.0, kb_sw_z + 5.0)
 if ONE_PIECE and CABLES and HAS_TP_SOCKET and KB_SWITCH_ACCESS and TOP_NOTCHES and KB_SWITCH[0] is not None:
     _sww = (KB_SWITCH[1] or 6.0) + 8.0
     kb_sw_notch = (kb_sw_x - _sww / 2, kb_sw_x + _sww / 2, kb_tb - 0.5, D - 1.6, kb_sw_z - 3.0)

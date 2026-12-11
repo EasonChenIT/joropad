@@ -9,7 +9,8 @@ from measure_diagrams import Svg, render, INK, DIM, KEY
 GLASS, BODY, PLUG, SOFT, SOCK = "#f2f2f2", "#d9d9d9", "#4a4a4a", "#8a8a8a", "#c98a4b"
 
 
-def trackpad():
+def trackpad(port=False):
+    """port: also ask for the USB-C port position (only needed when the cables run inside the dock)."""
     s = Svg(1400, 780, "图 A  Magic Trackpad（USB-C）：要量的地方（单位 mm，示意图不按比例）")
     # ---------------- (a) top view, front toward you
     x0, y0, W, D, r = 110, 190, 560, 400, 34
@@ -23,9 +24,10 @@ def trackpad():
     # port in the middle of the back edge, power switch at its right end
     px = x0 + W / 2
     s.rect(px - 22, y0 + 4, 44, 12, rx=6, fill=PLUG, stroke=PLUG)
-    s.text(px, y0 + 36, "USB-C 口", 14, anchor="middle")
-    s.dim(x0, y0 + 70, px, y0 + 70, "T9 左边 → 口的中心", side=-1, size=16)
-    s.line(px, y0 + 18, px, y0 + 78, KEY, 1, dash="4 4")
+    s.text(px, y0 + 36, "USB-C 口" + ("" if port else "（不用量）"), 14, anchor="middle")
+    if port:
+        s.dim(x0, y0 + 70, px, y0 + 70, "T9 左边 → 口的中心", side=-1, size=16)
+        s.line(px, y0 + 18, px, y0 + 78, KEY, 1, dash="4 4")
     sx = x0 + W - 32
     s.rect(sx - 14, y0 + 5, 28, 10, rx=3, fill="#aaa", stroke="#888")
     s.text(sx - 10, y0 + 36, "开关（不用量）", 14, anchor="middle")
@@ -59,9 +61,10 @@ def trackpad():
     s.text(bx, by + gap + 58, "T11：底面离桌面的空隙，前、后各一个（贴着桌面写 0）。", 14)
     s.text(bx, by + gap + 82, "底下有脚垫的话，拍一张带尺子的底面照片。", 14)
     # port height on the back face
-    s.rect(bx + L - 4, by - 38 - 6, 8, 12, fill=PLUG, stroke=PLUG)
-    s.dim(bx + L - 60, by + gap, bx + L - 60, by - 38, "T10 口中心离桌面", side=-1, off=62, size=15)
-    s.line(bx + L - 66, by - 38, bx + L - 4, by - 38, KEY, 1, dash="4 4")
+    if port:
+        s.rect(bx + L - 4, by - 38 - 6, 8, 12, fill=PLUG, stroke=PLUG)
+        s.dim(bx + L - 60, by + gap, bx + L - 60, by - 38, "T10 口中心离桌面", side=-1, off=62, size=15)
+        s.line(bx + L - 66, by - 38, bx + L - 4, by - 38, KEY, 1, dash="4 4")
 
     # ---------------- (c) back protrusion
     s.text(bx - 10, by + 170, "(c) 背面：T6 凸起", 18, weight="bold")
@@ -69,7 +72,7 @@ def trackpad():
     s.text(bx, by + 224, "没有就写 0。主板口袋后面按这个留缝。", 14)
 
     s.text(x0 - 20, y0 + D + 100, "加粗的项最重要：口袋四周只留 0.5 mm 缝（T1、T2、T5），玻璃要和面板差 0.3 mm（T3、T4、T11），", 16)
-    s.text(x0 - 20, y0 + D + 126, "插头槽按口的位置开（T9、T10）。每项量两次，写到 0.1 mm。", 16)
+    s.text(x0 - 20, y0 + D + 126, ("插头槽按口的位置开（T9、T10）。" if port else "") + "每项量两次，写到 0.1 mm。", 16)
     return s
 
 
@@ -132,4 +135,4 @@ def cables():
 
 
 if __name__ == "__main__":
-    render({"measure_now_trackpad": trackpad(), "measure_now_cables": cables()})
+    render({"measure_now_trackpad": trackpad()})     # cables(): only for the cables-inside layout (CABLES = True)

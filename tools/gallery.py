@@ -336,7 +336,8 @@ def jobs_dock():
     J["16_under_section"] = under_section
 
     def back_section():
-        x = P.sock_x if getattr(P, "HAS_TP_SOCKET", False) else P.kb_port   # through the trackpad's socket
+        x = (P.sock_x if getattr(P, "HAS_TP_SOCKET", False) else         # through the trackpad's socket
+             P.kb_sw_x if getattr(P, "kb_sw_window", None) is not None else P.kb_port)   # / the switch window
         c = Dk.box(x, P.W + 1, P.D - 26, P.D + 30, -1, 30)
         render([(top & c, GREY, 1, True), (kb & c, KB), (caps & c, CAPS)] + [(q & c, CAB) for q, _ in cab]
                + [(h & c, SPR) for h in Dk.springs_only()],
@@ -381,6 +382,12 @@ def jobs_dock():
                png("23_cross_section"), dict(pos=(P.W / 2, yc - 500, 10), target=(P.W / 2, yc, 10), ortho=34,
                                             up=(0, 0, 1)), size=(2400, 330))
     J["23_cross_section"] = cross_section
+
+    # ---------------- the hidden switch window (no cables)
+    if getattr(P, "kb_sw_window", None) is not None:
+        J["25_switch_window"] = lambda: render([(top, BLACK), (kb, KB), (caps, CAPS), (tp, TP)], png("25_switch_window"),
+                                               dict(pos=(P.kb_sw_x + 70, P.D + 120, 45),
+                                                    target=(P.kb_sw_x - 10, P.D - 4, P.kb_sw_z - 2), fov=30))
 
     # ---------------- charging cables
     if P.CABLES:
@@ -542,6 +549,13 @@ def drawings_dock():
         else:
             s.text(XB(P.W - 40), Y(60), "掌托下面是敞开的加强筋", 16, anchor="middle")
             s.text(XB(40), Y(60), "（打印时不能有封闭空腔）", 16, anchor="middle")
+        if not P.CABLES and getattr(P, "kb_sw_window", None) is not None:
+            x0, x1, z0, z1 = P.kb_sw_window
+            XK = lambda x: ox + tw / 2 - (x - P.W / 2) * S
+            s.dim(XK(x1), BZ(z1) - 24, XK(x0), BZ(z1) - 24, f"开关小窗 {f(x1 - x0)} × {f(z1 - z0)}", side=-1, size=15)
+            s.dim(XK(0), BZ(-6), XK(x0), BZ(-6), f"{f(x0)}（到正放时的左边）", side=1, size=15)
+            s.text(X(0), by0 + bh + 50, f"后面只有一个小窗，正对键盘的 WIRED / BT 开关，从后面用指甲或笔尖拨；"
+                                        f"窗口底边离桌面 {f(z0)}。从顶面看不到。", 15)
         if P.CABLES:
             x0, x1, z0, z1 = P.kb_window
             XK = lambda x: ox + tw / 2 - (x - P.W / 2) * S          # back view: seen from behind, x mirrored
@@ -559,10 +573,14 @@ def drawings_dock():
                                             f"出线口底边离桌面 {f(z0)}。", 15)
         s.text(X(0), Y(0) + 70, "孔的位置从键盘那一侧（翻过来以后在右手边）量起：数字是到主板左边缘（正放时的左边）的距离。", 15)
     views = [(png("v_dock_bottom"), ox, oy, tw, th, "仰视图（翻过来看底面，左右和正放时相反）")]
-    if P.CABLES:
+    back = P.CABLES or getattr(P, "kb_sw_window", None) is not None
+    if back:
         views.append((png("v_dock_back"), ox, by0, tw, bh, "后视图（从后面看，左右和正放时相反）"))
-    sheet("D2_dock_bottom", ("部件图 2　主板底面和后面：取出孔、后面两个窗口" if getattr(P, "HAS_TP_SOCKET", False) else "部件图 2　主板底面和后面：取出孔、出线口") if P.CABLES else "部件图 2　主板底面：两个取出孔",
-          views, [bottom_dims], int(ox + tw + 300), int((by0 + bh + 110) if P.CABLES else (oy + th + 120)))
+    title = (("部件图 2　主板底面和后面：取出孔、后面两个窗口" if getattr(P, "HAS_TP_SOCKET", False) else
+              "部件图 2　主板底面和后面：取出孔、出线口") if P.CABLES else
+             "部件图 2　主板底面和后面：取出孔、开关小窗" if back else "部件图 2　主板底面：两个取出孔")
+    sheet("D2_dock_bottom", title, views, [bottom_dims], int(ox + tw + 300),
+          int((by0 + bh + 110) if back else (oy + th + 120)))
 
 def models():
     """site/models.json for the interactive page: each mesh as base64 float32 xyz triples (3 per triangle)."""

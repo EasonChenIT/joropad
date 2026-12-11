@@ -676,6 +676,10 @@ def one_piece():
             body = fuse(body, [tp_floor()])
         if P.CABLES:
             body = cut(body, tp_cable_cuts() + kb_cable_cuts())
+        if P.kb_sw_window is not None:   # small window in the back face at the Joro's WIRED / BT switch
+            x0, x1, z0, z1 = P.kb_sw_window
+            body = cut(body, [Pos(0, P.D + 1.0, 0) * extrude(Plane.XZ * rrect(x0, z0, x1, z1, 3.0),
+                                                             P.D + 1.0 - (P.kb_tb - 0.5))])
         body = chamfer([e for w in top_face(body).inner_wires() for e in w.edges()], P.PC)
         body = cut(body, [prism(h, -1, P.H + 1) for h in push_hole_sketches()])   # through the raised floors
         body = cut(body, switch_notches())

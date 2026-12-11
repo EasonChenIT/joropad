@@ -85,9 +85,9 @@ footer { color: var(--muted); font-size: .85rem; }
   <header>
     <h1>Joro 键盘 + Magic Trackpad 主板</h1>
     <ul class="spec">
-      <li>外形 <span class="num">304.4 × 279.5</span> mm，整块斜面：前高 <span class="num">11.2</span> / 后高 <span class="num">22.8</span> mm</li>
+      <li>外形 <span class="num">304.4 × 251.0</span> mm，整块斜面：前高 <span class="num">10.0</span> / 后高 <span class="num">20.4</span> mm</li>
       <li>MJF 尼龙 PA12：只有主板一整件，实心，底面整个是平的</li>
-      <li>背后两个 Type-C 口（Joro 的口 + 触控板延长线的母口），一拖二在外面插</li>
+      <li>都用蓝牙，主板里不走线；后面一个小窗用来拨键盘的 WIRED / BT 开关</li>
       <li>顶面只有两个开口，其他什么都不开</li>
       <li>键盘、触控板从上面放进去</li>
       <li>底下有孔，往上一推就能取出</li>
@@ -151,8 +151,8 @@ footer { color: var(--muted); font-size: .85rem; }
     <div class="grid" id="g-open"></div>
   </section>
   <section>
-    <h2>充电线走线</h2>
-    <p class="note">橙色是插头、线和母口的外形（按估计尺寸画的）。触控板插一根 Type-C 公对母延长线：公头直着插在触控板后面，躺在隔断里的插头槽里（槽上面有顶，和主板一体）；线在隔断下面缓缓降到键盘口袋底上的浅槽里，多出来的绕一下，母口卡在后面靠右的小方坑里。主板背后有两个窗口：Joro 自己的口和触控板的母口，一拖二充电线在外面插这两个口。</p>
+    <h2>开关</h2>
+    <p class="note">主板里不走线，两个设备都用蓝牙，没电了拿出来充。键盘的 WIRED / BT 开关正对后面一个 16 × 10 的小窗，从后面用指甲或笔尖拨，从顶面看不到。触控板的电源开关对着隔断，要拨时把触控板从底下推出来。</p>
     <div class="grid" id="g-cable"></div>
   </section>
   <section>
@@ -185,13 +185,13 @@ import { OrbitControls } from "./lib/OrbitControls.js";
 const G = {
   "g-whole": [
     ["01_front_left", "前左方", "染黑效果；键盘和触控板都嵌在主板里"],
-    ["02_front_low", "正前方低角度", "前缘 11.2 mm 高，手腕靠在这里"],
+    ["02_front_low", "正前方低角度", "前缘 10 mm 高，手腕靠在这里"],
     ["03_rear_right", "后右方", "背面和右侧都是完整的外墙"],
     ["05_top_plan", "俯视", "键盘开口两侧和后面 0.8 mm 缝，触控板开口四周 0.5 mm 缝"],
     ["06_bottom", "底面", "整个底面是平的，只有两个取出孔"],
   ],
   "g-parts": [
-    ["09_dock_empty", "空主板", "两个口袋，中间约 38 mm 的隔断；触控板的插头槽在隔断里面，上面有顶"],
+    ["09_dock_empty", "空主板", "两个口袋，中间 10 mm 的隔断"],
     ["10_dock_plan", "空主板俯视", "口袋底部的支撑条和取出孔"],
     ["13_dock_black", "空主板（染黑）", "实际颜色"],
     ["11_dock_underside", "底面", "实心，底面整个是平的"],
@@ -202,17 +202,8 @@ const G = {
     ["08_push_out", "取出来", "把主板拿起来，手指从底下的孔往上推，设备就冒出来"],
   ],
   "g-cable": [
-    ["32_back_sockets", "背后的两个口", "右边窗口里是 Joro 的 Type-C 口和它右边的 WIRED / BT 开关（从这里拨），左下窗口里是触控板延长线的母口"],
-    ["25_back_window", "一拖二在外面插", "两个插头分别插进两个口，分线头留在主板外面"],
-    ["24_cables", "充电线整体", "一拖二在后面插两个口；触控板那一路藏在主板里"],
-    ["27_socket_tray", "键盘拿起来看", "延长线在键盘底下的浅槽里绕一下，母口卡在后面靠右的小方坑里"],
-    ["14_cable_xray", "透视：线在里面怎么走", "触控板的插头直着往后，线在隔断下面降下去，在键盘底下绕到母口"],
-    ["15_cable_path", "空主板里的走线", "拿掉键盘就能看到浅槽和母口坑，线直接按进去"],
-    ["26_tp_cable_notch", "触控板插头怎么插", "先放触控板，再从键盘口袋前面的小坑把插头往前推，穿过通道插进触控板"],
-    ["29_notch_section", "插头和缓弯剖面", "插头躺在隔断里的槽里（上面有顶），线缓缓降到浅槽（半径 15 mm）"],
-    ["28_drop_section", "隔断下面的通道", "通道比插头大，插头能从这里推过去"],
-    ["16_under_section", "键盘下面剖面", "键盘站在自己的脚垫上，线在它下面的浅槽里"],
-    ["17_back_section", "后边剖面（母口处）", "母口躺在键盘后沿底下，口对着后面的窗口，窗口边挡住它"],
+    ["25_switch_window", "后面的开关小窗", "正对键盘的 WIRED / BT 开关，从后面用指甲或笔尖拨；从上面看不到"],
+    ["17_back_section", "开关小窗剖面", "小窗穿过后墙，开关拨钮就在里面"],
   ],
   "g-detail": [
     ["18_hole_section", "取出孔剖面", "手指穿过底板直接顶到触控板底面"],
@@ -223,11 +214,11 @@ const G = {
   "g-section": [
     ["22_long_section", "纵向剖面（中间）", "键盘和触控板都平躺着，它们自己的斜度就是顶面的斜度"],
     ["23_cross_section", "横向剖面（键盘处）", "键盘平躺在口袋底上"],
-    ["04_left_side", "左侧", "整块斜面：前缘 11.2 mm，后缘 22.8 mm，坡度 2.4°"],
+    ["04_left_side", "左侧", "整块斜面：前缘 10 mm，后缘 20.4 mm，坡度 2.4°"],
   ],
   "g-draw": [
     ["D1_dock_drawing", "部件图 1：主板", "外形、开口尺寸和楔形侧视"],
-    ["D2_dock_bottom", "部件图 2：底面和后面", "两个取出孔和后面两个窗口的位置"],
+    ["D2_dock_bottom", "部件图 2：底面和后面", "两个取出孔和后面开关小窗的位置"],
   ],
 };
 const lb = document.getElementById("lightbox");
@@ -326,7 +317,8 @@ lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });
     const b = document.getElementById(id);
     b.addEventListener("click", () => { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); obj.visible = on; });
   };
-  toggle("t-dock", mDock); toggle("t-kb", mKb); toggle("t-tp", mTp); toggle("t-cab", cab);
+  toggle("t-dock", mDock); toggle("t-kb", mKb); toggle("t-tp", mTp);
+  if (cab.children.length) toggle("t-cab", cab); else document.getElementById("t-cab").remove();   // no cables in this design
 
   const setColor = (k) => {
     mats.dock.color.setHex(palette[k]);

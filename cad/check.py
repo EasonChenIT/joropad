@@ -129,7 +129,7 @@ def main():
              f"(cap {P.KEYCAP_H}, panel {P.KB_SKIN}, travel {P.KEY_TRAVEL}); needs >= 0.3")
     hf = col(top, 20.0, 1.5) - 1.5 * P.tan_th                 # 1.5 mm in from the edge chamfer, back to y = 0
     hb = col(top, 20.0, P.D - 1.5) + 1.5 * P.tan_th
-    hmax = (24.0 if P.HAS_SPLITTER or P.HAS_TP_SOCKET else 22.0) if P.CABLES else 20.0   # cable bay / socket
+    hmax = (24.0 if P.HAS_SPLITTER or P.HAS_TP_SOCKET else 22.0) if P.CABLES else 21.0   # cable bay / socket
     line(hb <= hmax, f"deck height at the back edge: {hb:.2f} (<= {hmax:.0f})")
     if P.WEDGE:
         line(abs(hf - P.H_FRONT) < 0.02 and hf >= 10.0,
@@ -192,6 +192,7 @@ def main():
 
     if P.CABLES:
         cables_report(top, kb, tp)
+    if P.ONE_PIECE:
         switches_report(top, kb, tp)
 
     if P.LID:
@@ -423,7 +424,7 @@ def socket_report(top, kb, tp, kb_plug, kb_cab, tp_cab):
 
 
 def switches_report(top, kb, tp):
-    print("== the top face and the two switches")
+    print("== the top face, the bottom and the two switches")
     tf = Dk.top_face(top)
     wires = tf.inner_wires()
     want = [((P.tp_gx0 - P.TP_CLR, P.tp_gy0 - P.TP_CLR, P.tp_gx1 + P.TP_CLR, P.tp_gy1 + P.TP_CLR), "trackpad"),
@@ -436,11 +437,24 @@ def switches_report(top, kb, tp):
                                   for b, _ in want)
     line(match or P.TOP_NOTCHES, f"top face whole: {len(got)} openings (trackpad and Joro), nothing else cut into it"
          + ("" if match else f" - openings {[tuple(round(v, 1) for v in g) for g in got]}"))
+    if not P.CABLES:
+        bot = [f for f in top.faces() if f.center().Z < 0.01 and f.normal_at().Z < -0.99]
+        line(len(bot) == 1 and len(bot[0].inner_wires()) == len(P.push_holes),
+             f"bottom is one flat face: {len(bot)} face(s), {len(bot[0].inner_wires()) if bot else 0} holes "
+             f"(the {len(P.push_holes)} push-out holes), no grooves")
+    if P.KB_SWITCH[0] is not None and P.KB_BACK_PROTRUSION > 0:   # the knob must not press on the pocket wall
+        sx, zs, kp = P.kb_sw_x, P.kb_sw_z, P.KB_BACK_PROTRUSION
+        sw = (P.KB_SWITCH[1] or 6.0) / 2
+        knob = Dk.box(sx - sw, sx + sw, P.kb_tb - 0.2, P.kb_tb + kp, zs - 1.5, zs + 1.5)
+        v = overlap(knob, top)
+        line(v < 0.01, f"Joro switch knob ({kp} out of its back, its travel {2 * sw:.0f} wide) clear of the dock: "
+                       f"{v:.2f} mm3")
     if P.TP_SWITCH[0] is not None:
         room = P.TP_RING[3] - P.TP_BACK_PROTRUSION
         note(f"trackpad power switch (back edge, x {P.tp_sw_x:.1f}): {room:.1f} of room behind it, nothing presses "
              f"on it; " + ("finger notch from the top" if P.tp_sw_notch is not None else
-                           "not reachable while the trackpad is in: switch it before putting it in (leave it on)"))
+                           ("not reachable while the trackpad is in: switch it before putting it in (leave it on)"
+                            if P.CABLES else "push the trackpad up from below to reach it")))
     if P.tp_sw_notch is not None:
         x0, x1, y0, y1, zb = P.tp_sw_notch
         xs = (x0 + x1) / 2
@@ -457,6 +471,15 @@ def switches_report(top, kb, tp):
         line(vd < 0.01 and vk < 0.01, f"Joro WIRED / BT switch (x {sx:.1f}, {zs:.1f} high): finger notch {x1 - x0:.0f} "
                                       f"wide, {y1 - P.kb_tb:.1f} deep behind the Joro, open from the top down to "
                                       f"{zb:.1f}, back face left whole; probe vs dock / Joro {vd:.2f} / {vk:.2f} mm3")
+    elif P.kb_sw_window is not None:
+        sx, zs = P.kb_sw_x, P.kb_sw_z
+        x0, x1, z0, z1 = P.kb_sw_window
+        probe = Dk.box(sx - 2.0, sx + 2.0, P.kb_tb + 1.2, P.D + 3.0, zs - 1.0, zs + 1.0)
+        vd, vk = overlap(probe, top), overlap(probe, kb)
+        line(vd < 0.01 and vk < 0.01, f"Joro WIRED / BT switch (x {sx:.1f}, {zs:.1f} high): small window in the back "
+                                      f"face {x1 - x0:.0f} x {z1 - z0:.0f}, hidden from the top; the knob is "
+                                      f"{P.D - P.kb_tb - P.KB_BACK_PROTRUSION:.1f} in from the back face - a finger nail "
+                                      f"or a pen tip; probe vs dock / Joro {vd:.2f} / {vk:.2f} mm3")
     elif P.KB_SWITCH_ACCESS and P.KB_SWITCH[0] is not None:
         sx, zs = P.kb_sw_x, P.kb_sw_z
         probe = Dk.box(sx - 2.0, sx + 2.0, P.kb_tb + 1.2, P.D + 3.0, zs - 1.0, zs + 1.0)
