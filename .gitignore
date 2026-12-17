@@ -9,3 +9,5 @@ out/lid_preview/
 out/side_preview/
 # copy of docs/gallery made by tools/gallery.py for the interactive page
 site/img/
+# adapted DuoKey parts (MakerWorld Exclusive License: personal use only, not for publishing)
+out/duokey_joro/
