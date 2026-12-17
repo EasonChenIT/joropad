@@ -1,32 +1,55 @@
 # joropad
 
-Razer Joro + Apple Magic Trackpad（USB-C）组合成的笔记本式主板，用 3D 打印制作。整个主板是**一整块实心打印件**，照着淘宝上妙控键盘 + 妙控板的一体底座（Magic Duo Combo Stand）做，只是键盘口袋换成 Joro 的尺寸：后面是键盘口袋，前面是触控板口袋，中间隔一条 10 mm 的隔断。键盘和触控板直接放进口袋（没有弹片，口袋按设备尺寸开），要拿出来时，手指从底面的孔往上一推就出来。两个设备都平躺在口袋里，整个顶面是一块斜面，除了两个设备开口什么都不开。两个设备都用蓝牙，主板里不走线；充电时把设备拿出来充。Joro 的 WIRED/BT 开关正对后面一个小窗，从后面用指甲或笔尖拨，从顶面看不到这个窗；触控板的电源开关要拨时把触控板从底下推出来。底面整个是平的。键盘铝面和触控板玻璃都比面板低 0.3 mm。整块是斜的：前缘高 10.0 mm，后缘高 20.4 mm，坡度 2.4°。不需要螺丝、磁铁、泡棉、胶水。
+Razer Joro + Apple Magic Trackpad（USB-C）的桌面底座，用 3D 打印制作。
+
+## 现在的设计：左右底座（键盘在左，触控板在右）
+
+![front](docs/gallery_side/01_front_left.png)
+![back](docs/gallery_side/03_rear_right.png)
+![assemble](docs/gallery_side/05_assemble.png)
+
+- **布局**：键盘在左、触控板在右，前沿对齐，中间隔 10 mm。外形约 481 × 122 mm，整块斜面，前高 12.0 mm、后高 17.1 mm，坡度 2.4°（就是 Joro 放在桌上时顶面的斜度）。约 250 g。
+- **高度**：Joro 站在自己的橡胶脚垫上；触控板躺在垫高的实心底上，玻璃和键盘铝面一样高。触控板本身比键盘薄，放在桌上要低 5 mm 左右，这里给垫平了。两个设备顶面都比底座顶面低 0.3 mm。想让触控板再高一点或低一点，改 `TP_RAISE`。
+- **两件拼成**：481 mm 超过 JLC3DP MJF 一次能打的 370 mm，所以分成左件（键盘，312 mm）和右件（触控板，169 mm）。拼缝在触控板开口的左边。右件带一条半燕尾滑轨，从后面往前推，插进左件隔断下面的槽；槽的前端是封死的，推到底就停。拼好以后左右、上下都拉不开，只能往后抽出来。滑轨间隙 0.2 mm，不用螺丝、不用胶。顶面只在触控板前后两条窄边上看得到拼缝。
+- **充电和开关**：两个设备的 Type-C 口和开关都在后边，后墙上对着它们开小窗：充电线直接插进去，开关用指甲或笔尖拨。顶面只有两个设备开口，其他什么都不开。
+- **取出**：底面每件有一个长圆孔，手指从下面一推设备就出来。底面是平的。
+- **材料**：MJF 尼龙 PA12，两件都是实心的，没有封闭空腔。
+
+模型 `cad/side.py`，检查 `cad/side_check.py`（报告 [docs/check_side_estimates.txt](docs/check_side_estimates.txt)），下单文件 `cad/side_build.py`，图和 3D 页面 `tools/gallery_side.py`（图在 [docs/gallery_side](docs/gallery_side)，3D 页面在 `site/`）。
+
+1. 按 [待测量表](docs/to_measure.md) 量触控板和充电线插头。
+2. 下单和装配看 [下单与装配指南](docs/order_guide.md)。
+3. **实测值没确认之前，程序不会生成下单文件**（`side_build.py --preview` 只出预览）。
+
+```bash
+cd cad
+python side.py                    # 尺寸摘要
+python side_check.py              # 全部检查
+python side_build.py --preview    # 预览 -> ../out/side_preview（不要拿去下单）
+python side_build.py              # 下单文件 -> ../out/side（要求 measurements.json 里 confirmed 为 true）
+cd .. && python tools/gallery_side.py   # 重新出图、部件图和 3D 页面
+```
+
+调参数可以直接改 `cad/side.py` 开头那一段，也可以临时覆盖：`SIDE_PARAMS='{"TP_RAISE": 1.0}' python side_check.py`。
+
+## 以前的设计：前后布局（触控板在键盘前面）
+
+键盘在后、触控板在前，一整块打印（304.4 × 251.0 mm）。代码在 `cad/params.py` / `cad/deck.py`（service 档），图在 [docs/gallery](docs/gallery)，用 `python tools/gallery.py` 重新生成。两个设备都用蓝牙，主板里不走线；Joro 的开关正对后面一个小窗。旧的走线做法也还在程序里：`CABLES = True` 把线藏在主板里，`TOP_NOTCHES = True` 在顶面开手指位。
 
 ![deck](docs/img/svc_hero.png)
-![drop in](docs/img/svc_exploded.png)
-![empty](docs/img/svc_empty.png)
 
-用 build123d（OpenCascade）建模，可以直接输出 STEP。有三种生成方式：
+用 build123d（OpenCascade）建模，可以直接输出 STEP。前后布局有三种生成方式：
 
-- **service（默认）**：一体式开口底座，交给打印服务商一次成型（JLC3DP MJF 尼龙 PA12），只有主板 1 件（304.4 × 251.0 mm，约 560 g），没有盖板或其他零件。
-  - 两个口袋直上直下，没有弹片：键盘开口左右和后面留 0.8 mm、前面 0.3 mm，触控板四周留 0.5 mm。键盘站在自己的 4 个橡胶脚垫上，平躺在口袋底上；触控板平躺在自己的口袋底上。顶面的坡度就是 Joro 放在桌上时的斜度，所以两个设备都不用垫斜。按服务商最坏的公差（打印偏小 0.4%）也还放得进。代价是设备会有一点晃动：正常是触控板约 1 mm、键盘左右约 1.6 mm；如果打印偏大，键盘左右最多约 2.8 mm。
-  - 整块实心（不能有封闭空腔：MJF 打印时空腔里的未烧结粉末倒不出来），底面整个是平的，只有两个 20 × 50 的长圆取出孔。
-  - 不走线（`CABLES = False`）：两个设备都用蓝牙，充电时拿出来充。后面只有一个 16 × 10 的小窗，正对 Joro 的 WIRED/BT 开关（开关拨钮凸出背面 1 mm，小窗也给它让位），从后面用指甲或笔尖拨，从顶面看不到。触控板的电源开关在隔断那边，要拨时把触控板从底下推出来。
-  - 旧的走线做法都还在程序里：`CABLES = True` 是把线藏在主板里（插头槽、通道、键盘底下的浅槽、背后两个 Type-C 口），`TOP_NOTCHES = True` 是顶面开手指位。
-  1. 先按 [待测量表](docs/to_measure.md) 量好还没量的尺寸（完整的旧表在 [实测表](docs/measure_sheet.md)）。
-  2. 下单和装配看 [下单与装配指南](docs/order_guide.md)。
-  3. **实测值没确认之前，程序不会生成下单文件。**
-- **lid**（上一版，已不适用）：上壳 + 底盘两件，上壳用 2 个卡扣和 4 个挂钩扣在全封闭的底盘上，掀开上壳取设备。按实测值，Joro 的键帽只高出铝面 1.2 mm，上壳盖在键盘外框上会把键帽盖平，所以这个方案不能用了，只作参考。用 `DECK_PROFILE=lid` 生成，图在 [docs/gallery_lid](docs/gallery_lid)。
-- **fdm**（v9）：用自己的 256 mm 打印机打，拆成 8 块，带两个 USB-C 充电口，用螺丝固定。见 [docs/v9_notes.md](docs/v9_notes.md)。`out/print/` 和 `out/joro_deck_v9_step.zip` 是 v9 按估计值生成的快照。
+- **service**：一体式开口底座，交给打印服务商一次成型（JLC3DP MJF 尼龙 PA12），只有主板 1 件。两个口袋直上直下，没有弹片：键盘开口左右和后面留 0.8 mm、前面 0.3 mm，触控板四周留 0.5 mm。
+- **lid**（已不适用）：上壳 + 底盘两件。Joro 的键帽只高出铝面 1.2 mm，上壳会把键帽盖平，只作参考。用 `DECK_PROFILE=lid` 生成，图在 [docs/gallery_lid](docs/gallery_lid)。
+- **fdm**（v9）：用自己的 256 mm 打印机打，拆成 8 块，带两个 USB-C 充电口，用螺丝固定。见 [docs/v9_notes.md](docs/v9_notes.md)。
 
 上一版的交接文档：[docs/v8_handoff.md](docs/v8_handoff.md)
 
-一体式底座的效果图、细节图和部件图在 [docs/gallery](docs/gallery)。可以旋转的 3D 页面在 `site/`，用 `python tools/gallery.py` 重新生成。
-
 ## 文件
 
-**服务商版**：实测值确认后，由 `python build.py` 生成到 `out/service/`，内容包括：
-- `joro_dock.stl/.step`（主板，唯一的打印件）
+**左右底座**：实测值确认后，由 `python side_build.py` 生成到 `out/side/`，内容包括：
+- `dock_left_keyboard.stl/.step`（左件）和 `dock_right_trackpad.stl/.step`（右件）
 - `assembly_reference.step`（含设备包络）
 - `订单说明.txt`
 
@@ -74,6 +97,8 @@ DECK_PARAMS='{"DECK_FRONT_H":13.0}' python check.py    # 楔形前缘高度；�
 
 ```
 cad/measurements.json  设备实测值（编号对应 docs/measure_sheet.md）
+cad/side.py       左右底座（现在的设计）：两件、燕尾滑轨、后面的小窗
+cad/side_check.py / side_build.py   左右底座的检查和下单文件
 cad/params.py     全部参数和派生布局（service / lid / fdm 三套）
 cad/deck.py       一体式主板、上壳和底盖（lid / fdm）、设备包络、试配件
 cad/split.py      分块（直缝 / 燕尾缝）和打印朝向

@@ -30,7 +30,10 @@ def trackpad(port=False):
         s.line(px, y0 + 18, px, y0 + 78, KEY, 1, dash="4 4")
     sx = x0 + W - 32
     s.rect(sx - 14, y0 + 5, 28, 10, rx=3, fill="#aaa", stroke="#888")
-    s.text(sx - 10, y0 + 36, "开关（不用量）", 14, anchor="middle")
+    s.text(sx - 10, y0 + 36, "电源开关" + ("" if port else "（不用量）"), 14, anchor="middle")
+    if port:
+        s.dim(x0, y0 + 120, sx, y0 + 120, "T12 左边 → 开关的中心", side=-1, size=16)
+        s.line(sx, y0 + 18, sx, y0 + 128, KEY, 1, dash="4 4")
     # corner: trace method
     cx, cy = x0 + W - 210, y0 + D - 160
     s.text(cx - 40, cy - 30, "T5 圆角 d（描图法）：", 16, weight="bold")
@@ -60,6 +63,8 @@ def trackpad(port=False):
     s.text(bx, by + gap + 34, "量桌面到玻璃面（含底下的空隙）。", 14)
     s.text(bx, by + gap + 58, "T11：底面离桌面的空隙，前、后各一个（贴着桌面写 0）。", 14)
     s.text(bx, by + gap + 82, "底下有脚垫的话，拍一张带尺子的底面照片。", 14)
+    if port:
+        s.text(bx, by + gap + 106, "T13：开关拨钮中心离桌面多高（量法同 T10）。", 14)
     # port height on the back face
     if port:
         s.rect(bx + L - 4, by - 38 - 6, 8, 12, fill=PLUG, stroke=PLUG)
@@ -72,7 +77,7 @@ def trackpad(port=False):
     s.text(bx, by + 224, "没有就写 0。主板口袋后面按这个留缝。", 14)
 
     s.text(x0 - 20, y0 + D + 100, "加粗的项最重要：口袋四周只留 0.5 mm 缝（T1、T2、T5），玻璃要和面板差 0.3 mm（T3、T4、T11），", 16)
-    s.text(x0 - 20, y0 + D + 126, ("插头槽按口的位置开（T9、T10）。" if port else "") + "每项量两次，写到 0.1 mm。", 16)
+    s.text(x0 - 20, y0 + D + 126, ("后面的小窗按口和开关的位置开（T9、T10、T12、T13）。" if port else "") + "每项量两次，写到 0.1 mm。", 16)
     return s
 
 
@@ -135,4 +140,5 @@ def cables():
 
 
 if __name__ == "__main__":
-    render({"measure_now_trackpad": trackpad()})     # cables(): only for the cables-inside layout (CABLES = True)
+    render({"measure_now_trackpad": trackpad(port=True)})   # side-by-side dock: the back windows need the port
+    # and the switch; cables(): only for the old cables-inside layout

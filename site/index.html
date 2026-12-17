@@ -83,18 +83,16 @@ footer { color: var(--muted); font-size: .85rem; }
 <body>
 <main>
   <header>
-    <h1>Joro 键盘 + Magic Trackpad 主板</h1>
+    <h1>Joro 键盘 + Magic Trackpad 左右底座</h1>
     <ul class="spec">
-      <li>外形 <span class="num">304.4 × 251.0</span> mm，整块斜面：前高 <span class="num">10.0</span> / 后高 <span class="num">20.4</span> mm</li>
-      <li>MJF 尼龙 PA12：只有主板一整件，实心，底面整个是平的</li>
-      <li>都用蓝牙，主板里不走线；后面一个小窗用来拨键盘的 WIRED / BT 开关</li>
-      <li>顶面只有两个开口，其他什么都不开</li>
-      <li>键盘、触控板从上面放进去</li>
-      <li>底下有孔，往上一推就能取出</li>
-      <li>照着淘宝那款做：键盘、触控板平躺在口袋里，没有弹片</li>
-      <li>键盘铝面、触控板玻璃都比面板低 <span class="num">0.3</span> mm</li>
+      <li>键盘在左、触控板在右；外形 <span class="num">481 × 122</span> mm，整块斜面：前高 <span class="num">12.0</span> / 后高 <span class="num">17.1</span> mm</li>
+      <li>触控板垫高到和键盘铝面一样高（两个都比顶面低 <span class="num">0.3</span> mm）</li>
+      <li>MJF 尼龙 PA12，太长一次打不下，分左右两件，用燕尾滑轨拼起来，不用螺丝胶水</li>
+      <li>后面有小窗：两个设备都能插着线充电，开关也从后面拨</li>
+      <li>顶面只有两个开口；底下有孔，往上一推就能取出</li>
+      <li>约 <span class="num">250</span> g</li>
     </ul>
-    <p class="note">尺寸按目前的估计值生成；键盘和触控板实测后，外形会有零点几毫米的变化，结构不变。</p>
+    <p class="note">触控板尺寸还是估计值；实测后外形会有零点几毫米的变化，结构不变。</p>
   </header>
 
   <section class="viewer" aria-label="3D 模型">
@@ -105,7 +103,7 @@ footer { color: var(--muted); font-size: .85rem; }
     <div class="controls">
       <div class="row" role="group" aria-label="显示的零件">
         <span class="label">显示</span>
-        <button class="chip" id="t-dock" aria-pressed="true">主板</button>
+        <button class="chip" id="t-dock" aria-pressed="true">底座</button>
         <button class="chip" id="t-kb" aria-pressed="true">键盘</button>
         <button class="chip" id="t-tp" aria-pressed="true">触控板</button>
         <button class="chip" id="t-cab" aria-pressed="true">充电线</button>
@@ -143,21 +141,14 @@ footer { color: var(--muted); font-size: .85rem; }
     <div class="grid" id="g-whole"></div>
   </section>
   <section>
-    <h2>主板本体（只有这一个打印件）</h2>
+    <h2>两件怎么拼</h2>
+    <p class="note">左件（键盘）和右件（触控板）在触控板开口的左边对缝。右件从后面往前推，它的燕尾滑轨插进左件隔断下面的槽里，推到底就卡住，只能往后抽出来。拼缝在顶面只在触控板前后两条窄边上看得到。</p>
     <div class="grid" id="g-parts"></div>
   </section>
   <section>
-    <h2>放进去、取出来</h2>
-    <div class="grid" id="g-open"></div>
-  </section>
-  <section>
-    <h2>开关</h2>
-    <p class="note">主板里不走线，两个设备都用蓝牙，没电了拿出来充。键盘的 WIRED / BT 开关正对后面一个 16 × 10 的小窗，从后面用指甲或笔尖拨，从顶面看不到。触控板的电源开关对着隔断，要拨时把触控板从底下推出来。</p>
+    <h2>充电和开关</h2>
+    <p class="note">两个设备的 Type-C 口和开关都在后边，后面对着它们各开一个小窗：充电线直接插进去，开关用指甲或笔尖拨。从顶面看不到。</p>
     <div class="grid" id="g-cable"></div>
-  </section>
-  <section>
-    <h2>细节</h2>
-    <div class="grid" id="g-detail"></div>
   </section>
   <section>
     <h2>剖面</h2>
@@ -184,41 +175,29 @@ import { OrbitControls } from "./lib/OrbitControls.js";
 // ---------------------------------------------------------------- gallery
 const G = {
   "g-whole": [
-    ["01_front_left", "前左方", "染黑效果；键盘和触控板都嵌在主板里"],
-    ["02_front_low", "正前方低角度", "前缘 10 mm 高，手腕靠在这里"],
-    ["03_rear_right", "后右方", "背面和右侧都是完整的外墙"],
-    ["05_top_plan", "俯视", "键盘开口两侧和后面 0.8 mm 缝，触控板开口四周 0.5 mm 缝"],
-    ["06_bottom", "底面", "整个底面是平的，只有两个取出孔"],
+    ["01_front_left", "前左方", "染黑效果；键盘在左，触控板在右"],
+    ["02_front_low", "正前方低角度", "前缘 12 mm 高"],
+    ["04_top_plan", "俯视", "键盘开口四周 0.8 mm 缝，触控板四周 0.5 mm 缝，中间 10 mm 隔断"],
+    ["03_rear_right", "后右方", "后面的小窗：充电线直接插进去"],
+    ["10_dock_black", "空底座（染黑）", "实际颜色"],
+    ["09_bottom", "底面", "底面是平的，每件一个取出孔"],
   ],
   "g-parts": [
-    ["09_dock_empty", "空主板", "两个口袋，中间 10 mm 的隔断"],
-    ["10_dock_plan", "空主板俯视", "口袋底部的支撑条和取出孔"],
-    ["13_dock_black", "空主板（染黑）", "实际颜色"],
-    ["11_dock_underside", "底面", "实心，底面整个是平的"],
-    ["12_dock_underside_plan", "底面俯视", "两个长圆孔，手指从这里往上推"],
-  ],
-  "g-open": [
-    ["07_drop_in", "放进去", "键盘、触控板直接从上面往下放，口袋四周只留 0.5–0.8 mm 缝"],
-    ["08_push_out", "取出来", "把主板拿起来，手指从底下的孔往上推，设备就冒出来"],
+    ["05_assemble", "拼装", "右件从后面往前推进去；键盘和触控板从上面放进去"],
+    ["07_joint", "燕尾滑轨", "右件上的滑轨插进左件隔断下面的槽，前端封死，推到底就停"],
+    ["06_dock_empty", "空底座", "两个口袋，触控板口袋底下垫高"],
+    ["12_seam_section", "拼缝剖面", "半燕尾：下面平、上面斜，左右、上下都拉不开"],
   ],
   "g-cable": [
-    ["25_switch_window", "后面的开关小窗", "正对键盘的 WIRED / BT 开关，从后面用指甲或笔尖拨；从上面看不到"],
-    ["17_back_section", "开关小窗剖面", "小窗穿过后墙，开关拨钮就在里面"],
-  ],
-  "g-detail": [
-    ["18_hole_section", "取出孔剖面", "手指穿过底板直接顶到触控板底面"],
-    ["19_palm_section", "掌托剖面", "掌托是实心的"],
-    ["20_key_corner", "键盘开口角", "键盘铝面比面板低 0.3 mm"],
-    ["21_trackpad_corner", "触控板开口角", "玻璃比面板低 0.3 mm，四周 0.5 mm 缝"],
+    ["08_back_windows", "后面的小窗", "左边一个小窗：触控板的 Type-C 口；右边：键盘的 Type-C 口和 WIRED / BT 开关"],
+    ["13_tp_section", "触控板充电口剖面", "插头穿过后墙直接插进触控板"],
   ],
   "g-section": [
-    ["22_long_section", "纵向剖面（中间）", "键盘和触控板都平躺着，它们自己的斜度就是顶面的斜度"],
-    ["23_cross_section", "横向剖面（键盘处）", "键盘平躺在口袋底上"],
-    ["04_left_side", "左侧", "整块斜面：前缘 10 mm，后缘 20.4 mm，坡度 2.4°"],
+    ["11_cross_section", "横向剖面（中间）", "触控板垫在实心底上，玻璃和键盘铝面一样高"],
   ],
   "g-draw": [
-    ["D1_dock_drawing", "部件图 1：主板", "外形、开口尺寸和楔形侧视"],
-    ["D2_dock_bottom", "部件图 2：底面和后面", "两个取出孔和后面开关小窗的位置"],
+    ["D1_drawing", "部件图 1：俯视、正视、侧视", "外形、开口、拼缝位置和前后高度"],
+    ["D2_back_bottom", "部件图 2：底面和后面", "取出孔和后面小窗的位置"],
   ],
 };
 const lb = document.getElementById("lightbox");
@@ -305,9 +284,9 @@ lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });
   }
   new ResizeObserver(size).observe(stage); size();
 
-  const views = {
-    iso: [W / 2 - 300, -340, 300], front: [W / 2, -560, 60], top: [W / 2, D / 2 - 1, 640],
-    bottom: [W / 2, D / 2 - 1, -640], back: [W / 2 + 120, D + 520, 220], left: [-560, D / 2, 90],
+  const views = {   // scaled with the dock's width (the side-by-side dock is long and shallow)
+    iso: [W / 2 - 0.35 * W, -0.95 * W, 0.75 * W], front: [W / 2, -1.5 * W, 0.12 * W], top: [W / 2, D / 2 - 1, 1.35 * W],
+    bottom: [W / 2, D / 2 - 1, -1.35 * W], back: [W / 2 + 0.25 * W, D + 1.1 * W, 0.45 * W], left: [-1.1 * W, D / 2, 0.2 * W],
   };
   function setView(v) { camera.position.set(...views[v]); controls.target.copy(center); controls.update(); }
   setView("iso");

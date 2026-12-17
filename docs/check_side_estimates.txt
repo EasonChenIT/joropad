@@ -1,0 +1,85 @@
+== layout
+  dock W x D                         481.1 x 122.3  (two parts: left 312.5, right 168.4 + rail 3.5)
+  deck height front / back           12.01 / 17.09  (slope 2.38 deg)
+  Joro tilt on its feet / own wedge  0.51 / 2.89 deg; floor 1.6
+  trackpad tilt / own wedge          0.61 / 2.99 deg; floor under it 7.0 (front) .. 5.7 (back)
+  Joro opening x / y                 3.0..302.6 / 3.0..117.6
+  trackpad opening x / y             312.6..473.6 / 3.3..119.3
+  divider                            10.0
+  key caps above the deck            1.45
+  trackpad glass vs Joro top         +0.0
+  back window: Joro port + WIRED/BT switch x 263.8..294.3, z 6.2..13.7
+  back window: trackpad port         x 386.1..400.1, z 7.5..15.0
+  back window: trackpad power switch x 462.6..473.6, z 6.7..14.7
+  dovetail rail                      half dovetail: 2.8 tall at the seam, 5.7 at its tip, reaches 3.5, bottom z 1.6, top flared 40 deg; fit 0.2, stop 3.0 behind the front
+  data                               ESTIMATES (measurements.json not confirmed)
+== measurements
+  FAIL measurements.json confirmed (real caliper readings, not estimates)  -> order files are blocked until this passes
+== the two printed parts
+  ok   left part (keyboard): valid single solid, 106.1 cm3
+  ok   left part (keyboard): no sealed cavities (MJF powder): 0 found
+  ok   left part (keyboard): 312.5 x 122.3 x 17.0 fits the MJF build volume 370 x 276 x 360
+  ok   right part (trackpad): valid single solid, 141.5 cm3
+  ok   right part (trackpad): no sealed cavities (MJF powder): 0 found
+  ok   right part (trackpad): 172.0 x 122.3 x 17.0 fits the MJF build volume 370 x 276 x 360
+  info the whole dock is 481.1 wide: more than 370, so it is two parts
+  ok   the two parts do not overlap when assembled
+== the dovetail joint (the right part slides in from behind)
+  ok   right part slides straight back out: +2 0.00, +10 0.00, +40 0.00, +80 0.00, +123.3 0.00 mm3
+  ok   locked every other way: apart (+x) 55, into it (-x) 360, up (+z) 97, down (-z) 121, forward (-y) 4 mm3 of collision at 0.5 mm
+  ok   rail clearance in its groove: 0.20 per side (MJF +/-0.3 mm)
+  ok   rail root inside the trackpad's floor: 1.3 of solid above it
+  ok   solid under the groove: 1.4
+  ok   divider left beside the groove: 6.3 (of 10.0)
+== devices
+  ok   Joro vs both parts: no overlap
+  ok   key caps vs dock: no overlap
+  ok   trackpad vs both parts: no overlap
+  ok   Joro stands on its 4 feet on its floor (z 1.6): gap 0.020
+  ok   trackpad lies on its raised floor (tilted 0.61 deg): gap 0.020
+  ok   Joro total height in the model: 16.50 (measured K21 16.5)
+  ok   Joro top below the deck at its front edge: 0.300 (target 0.3)
+  ok   Joro top below the deck at its back edge: 0.300 (target 0.3)
+  ok   trackpad glass below the deck at its front edge: 0.300 (target 0.3)
+  ok   trackpad glass below the deck at its back edge: 0.300 (target 0.3)
+  ok   trackpad glass level with the Joro's top: +0.00 (it was ~5 mm lower on the desk)
+  info key caps 1.45 above the deck
+  ok   Joro lifts straight out: +1 0.00, +3 0.00, +6 0.00, +10 0.00, +20 0.00 mm3
+  ok   trackpad lifts straight out: +1 0.00, +3 0.00, +6 0.00, +10 0.00, +20 0.00 mm3
+  ok   Joro push-out hole 20 x 50 at (84, 60): a finger reaches the device from below
+  ok   trackpad push-out hole 20 x 50 at (393, 61): a finger reaches the device from below
+  ok   Joro -> its opening edge: 0.79 visible gap
+  ok   trackpad -> its opening edge: 0.49 visible gap
+== the top face
+  ok   top shows only the two openings and the seam: left part 1 opening, right part 0 (its opening runs out to the seam)
+  info the seam shows on top only in the strips in front of and behind the trackpad: about 25 mm in all
+== back windows: charging plugs and switches
+  ok   3 windows in the back face: Joro port + WIRED/BT switch 30.5 x 7.5; trackpad port 14.0 x 7.5; trackpad power switch 11.0 x 8.0
+  ok   Joro port + WIRED/BT switch: on the flat part of the back face, 3.4 below the deck top
+  ok   trackpad port: on the flat part of the back face, 2.1 below the deck top
+  ok   trackpad power switch: on the flat part of the back face, 2.3 below the deck top
+  ok   Joro: a 12.0 x 6.5 plug goes into its port through the window: 0.00 mm3
+  ok   Joro plug pulls straight out: +3 0.00, +10 0.00, +25 0.00 mm3
+  ok   trackpad: a 12.0 x 6.5 plug goes into its port through the window: 0.00 mm3
+  ok   trackpad plug pulls straight out: +3 0.00, +10 0.00, +25 0.00 mm3
+  ok   Joro WIRED/BT switch: reached from behind, 5.4 in from the back face (finger nail or pen tip); probe vs dock / device 0.00 / 0.00 mm3
+  ok   trackpad power switch: reached from behind, 3.5 in from the back face (finger nail or pen tip); probe vs dock / device 0.00 / 0.00 mm3
+  ok   Joro switch knob (1.0 proud of its back) clear of the dock: 0.00 mm3
+== walls and corners
+  ok   back-left corner: 3.0 of wall between the opening and the outside
+  ok   back-right corner: 3.0 of wall between the opening and the outside
+  ok   front-left corner: 2.4 of wall between the opening and the outside
+  ok   front-right corner: 3.3 of wall between the opening and the outside
+  ok   front edge 12.0 high (wrist), back 17.1
+== bottom
+  ok   left part: bottom is one flat face with its push-out hole (1 face(s))
+  ok   right part: bottom is one flat face with its push-out hole (1 face(s))
+== bureau tolerance budget (worst case +/-0.4% of length, +/-0.3 below 100 mm)
+  ok   Joro, left/right: 0.80 nominal, 0.20 worst case (needs >= 0.10)
+  ok   Joro, front/back: 0.80 nominal, 0.57 worst case (needs >= 0.10)
+  ok   trackpad, left/right: 0.50 nominal, 0.18 worst case (needs >= 0.10)
+  ok   trackpad, front/back: 0.50 nominal, 0.27 worst case (needs >= 0.10)
+== mass
+  info MJF PA12: left 107 g + right 143 g = 250 g
+
+FAILED: measurements.json confirmed (real caliper readings, not estimates)  -> order files are blocked until this passes
