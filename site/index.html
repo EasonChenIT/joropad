@@ -234,7 +234,9 @@ lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });
   const meta = data.meta;
   const W = meta.W, D = meta.D;
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+  catch (e) { loading.textContent = "这个浏览器打不开 3D 预览（WebGL 不可用），下面的图片仍可查看。"; return; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.localClippingEnabled = true;
   stage.prepend(renderer.domElement);
