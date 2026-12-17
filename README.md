@@ -2,7 +2,18 @@
 
 Razer Joro + Apple Magic Trackpad（USB-C）的桌面底座，用 3D 打印制作。
 
-## 现在的设计：左右底座（键盘在左，触控板在右）
+## 现在的方向：DuoKey 折叠壳改 Joro 版
+
+选定用 MakerWorld 上的 DuoKey 折叠壳（3504068）改成 Joro 用。原模型是 MakerWorld Exclusive License，
+所以仓库里只放生成脚本，不放模型：
+
+```bash
+python tools/duokey_joro.py <DuoKey1.1.3mf> [--renders]   # 输出到 out/duokey_joro/（已 git-ignore，只供自己打印）
+```
+
+改了什么、怎么打印见 [docs/duokey_joro.md](docs/duokey_joro.md)。下面的左右底座和前后底座留作备选。
+
+## 备选：左右底座（键盘在左，触控板在右）
 
 ![front](docs/gallery_side/01_front_left.png)
 ![back](docs/gallery_side/03_rear_right.png)
